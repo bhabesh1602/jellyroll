@@ -49,16 +49,16 @@ const BACKS = {
 const SIZES = { 'Reels 9:16': 16 / 9, 'Post 4:5': 5 / 4, Square: 1 }, QUALITY = { '1080p': 1080, '1440p': 1440, '4K': 2160 };
 
 /* ---------- settings ---------- */
-const stackBase = { size: 58, space: 42, angle: 63, persp: 24, behind: 5, mess: 16, thick: 50, shadow: 55, x: 6, y: -18, endless: true, leave: 'Over', flight: .56, bounce: 0, bend: 60, tumble: 30, gloss: 70, tilt: 62, shake: 80, exit: 'Right', move: '', pattern: 'Swing', speed: 2.2 };
+const stackBase = { size: 58, space: 42, angle: 118, persp: 24, behind: 5, mess: 16, thick: 50, shadow: 55, x: -6, y: -18, endless: true, leave: 'Over', flight: .56, bounce: 0, bend: 60, tumble: 30, gloss: 70, tilt: 62, shake: 80, exit: 'Left', move: '', pattern: 'Swing', speed: 2.2 };
 const DEFAULTS = {
   mode: 'deck', film: { ...FILMS.Summer }, filmName: 'Summer', shape: 'Square', ...FRAMES.Album, frameName: 'Album',
   hand: 'Reenie Beanie', ink: '#20232e', inkSize: 100, inkTilt: -2, inkX: 0, inkY: 0,
-  showText: true, text: 'The good bits', font: 'Light', style: 'Plain', align: 'Centre', layer: 'In front', caps: false, textColour: 'auto', textSize: 100, textTilt: 0, letter: 0, line: 105, textX: 50, textY: 10,
-  back: 'Paper', backColour: '#ffffff', dial: true, dialStyle: 'Ruler', counter: true, finger: true, dialColour: 'auto', dialLen: 42, dialX: 94, dialY: 46,
+  showText: true, text: 'The good bits', font: 'Chunky', style: 'Plain', align: 'Centre', layer: 'In front', caps: false, textColour: 'auto', textSize: 100, textTilt: 0, letter: 0, line: 105, textX: 50, textY: 10,
+  back: 'Blush', backColour: '#f7ced6', dial: true, dialStyle: 'Dots', counter: true, finger: true, dialColour: 'auto', dialLen: 38, dialX: 6, dialY: 46,
   sound: true, clicks: 70, paperVol: 75, output: 'Reels 9:16', quality: '1080p', fps: '60 fps', blur: 50, safe: false,
   deck: { ...stackBase, move: 'Sunday drive' },
   wheel: { arch: 'Arch', size: 58, space: 22, curve: 58, turn: 74, lean: 0, gap: 20, inView: 12, distance: 34, wheelY: -24, printY: -26, x: 0, mess: 0, thick: 80, shadow: 45, persp: 30, endless: true, flight: .62, bounce: 0, wave: 60, bend: 40, tumble: 12, gloss: 65, tilt: 60, move: 'Library', pattern: 'Beat', speed: 1.05 },
-  clip: { ...stackBase, mess: 6, leave: 'Under', flight: .42, tumble: 20, shake: 25, tilt: 40, move: 'Flipbook', pattern: 'Loop', speed: 12 },
+  clip: { ...stackBase, mess: 6, leave: 'Under', flight: .42, tumble: 20, shake: 25, tilt: 40, move: 'Thumb through', pattern: 'Loop', speed: 12 },
   clipStart: 0, clipLen: 2.5, clipRate: 12, clipCrop: { zoom: 1, x: 50, y: 50 }, clipCaption: 'watch this',
 };
 const S = clone(DEFAULTS);
@@ -196,7 +196,7 @@ function restart(p = 0) { pos = target = p; vel = 0; settling = false; sim.reset
 function clearTake() { take = null; $('take').hidden = true; }
 function toggleRecord() {
   if (recording) {
-    const r = recording; recording = null; $('clock').hidden = true; $('rec').textContent = 'Record'; $('rec').setAttribute('aria-pressed', false);
+    const r = recording; recording = null; $('clock').hidden = true; $('rec').textContent = 'Record my drag'; $('rec').setAttribute('aria-pressed', false);
     if (r.t < .7) return toast('That take was too short. Record for at least a second.');
     take = r; $('take').hidden = false; $('take').firstElementChild.textContent = `Take saved, ${r.t.toFixed(1)} seconds`;
   } else { clearTake(); recording = { t: 0, keys: [[0, pos, finger]] }; $('clock').hidden = false; $('rec').textContent = 'Stop'; $('rec').setAttribute('aria-pressed', true); }
@@ -279,7 +279,7 @@ view.addEventListener('wheel', e => { e.preventDefault(); wheelSum += e.deltaY; 
 
 const tb = $('textbox'); let tbDrag = null;
 function placeTextbox() {
-  const show = tab === 'Text' && wordBox && !exporting; tb.hidden = !show; if (!show) return;
+  const show = tab === 'Words' && open.Words === 'Text' && wordBox && !exporting; tb.hidden = !show; if (!show) return;
   const k = view.clientWidth / 1080; tb.style.width = wordBox.w * k + 'px'; tb.style.height = wordBox.h * k + 'px';
   tb.style.left = S.textX + '%'; tb.style.top = S.textY + '%'; tb.style.transform = `translate(-50%,-50%) rotate(${S.textTilt}deg)`;
 }
@@ -355,9 +355,9 @@ async function startExport() {
   if (exporting) return; if (recording) toggleRecord();
   wakeAudio(); setPlaying(false); settling = false; dragging = finger = null;
   const W = QUALITY[S.quality], H = Math.round(W * SIZES[S.output] / 2) * 2, fps = parseInt(S.fps), cfg = await videoConfig(W, H, fps);
-  if (!cfg) return toast(window.VideoEncoder ? `This device can’t make ${S.quality} video at ${S.fps}. Choose a lower quality in Output.` : 'This browser can’t export video. Try a current Chrome, Edge or Safari.');
+  if (!cfg) return toast(window.VideoEncoder ? `This device can’t make ${S.quality} video at ${S.fps}. Choose a lower sharpness in Save.` : 'This browser can’t export video. Try a current Chrome, Edge or Safari.');
   exporting = true; cancelled = false; let failed = null;
-  $('outTitle').textContent = 'Exporting'; $('working').hidden = false; $('ready').hidden = true; $('stageNote').textContent = 'Drawing every frame.'; $('out').showModal();
+  $('outTitle').textContent = 'Making your video'; $('working').hidden = false; $('ready').hidden = true; $('stageNote').textContent = 'Drawing every frame.'; $('out').showModal();
   const bar = $('working').querySelector('progress'); bar.value = 0;
   const mp4 = new Mp4(W, H), enc = new VideoEncoder({ output: (c, m) => { mp4.add(mp4.video, c); if (m?.decoderConfig?.description) mp4.avcC = new Uint8Array(ArrayBuffer.isView(m.decoderConfig.description) ? m.decoderConfig.description.buffer.slice(m.decoderConfig.description.byteOffset, m.decoderConfig.description.byteOffset + m.decoderConfig.description.byteLength) : m.decoderConfig.description); }, error: e => { failed = e; } });
   let silent = false;
@@ -389,7 +389,7 @@ async function startExport() {
   } catch (e) { console.error(e); failed = e; }
   if (enc.state !== 'closed') enc.close();
   exporting = false; last = performance.now(); redoWidths(); sim.reset(Math.round(pos)); target = pos = Math.round(pos);
-  if (failed || cancelled) { $('out').close(); toast(failed ? 'Export didn’t finish. Try 1080p or 30 fps in Output.' : 'Export cancelled'); }
+  if (failed || cancelled) { $('out').close(); toast(failed ? 'The video didn’t finish. Try 1080p or 30 fps in Save.' : 'Video cancelled'); }
 }
 const redoWidths = () => { for (const s of list()) if (s.width > 760) s.stale = true, s.width = 0; };
 async function addSound(mp4, sounds, len) {
@@ -421,13 +421,20 @@ $('share').onclick = () => navigator.share({ files: [result.file] }).catch(e => 
 $('credit').onclick = async () => { const b = $('credit'), t = b.textContent; try { await navigator.clipboard.writeText('Made with Jellyroll by @jellyfees'); b.textContent = 'Copied'; } catch { b.textContent = 'Couldn’t copy'; } b.disabled = true; setTimeout(() => { b.textContent = t; b.disabled = false; }, 1600); };
 
 /* ---------- controls ---------- */
+// What people read on the buttons, where it differs from the stored setting
+const LABELS = {
+  shape: { Square: 'Classic', Mini: 'Card', Wide: 'Landscape', Slim: 'Tall', Tiny: 'Stamp' }, arch: { Arch: 'Hill', Smile: 'Valley' },
+  leave: { Over: 'Towards you', Under: 'Underneath' }, style: { Plain: 'Solid', Outline: 'Hollow', Label: 'Tag' }, layer: { 'In front': 'Above the prints', 'Behind prints': 'Below the prints' },
+  dialStyle: { Ruler: 'Ticks', Ladder: 'Rails', Dots: 'Beads' }, output: { 'Reels 9:16': 'Reels and Stories', 'Post 4:5': 'Feed post', Square: 'Square post' },
+  pattern: { Swing: 'Sway', Loop: 'Round and round', 'There and back': 'To and fro', Beat: 'Step', Pairs: 'Twos', Once: 'One pass', 'Deal in': 'Pile up', 'Speed up': 'Build', 'Slow down': 'Wind down', Rewind: 'Snap home', Freeze: 'Halfway rest', Scratch: 'Jitter', Roulette: 'Lucky dip' },
+};
 // where: an object, or 'L' for the current layout
 const box = where => where === 'L' ? L() : where || S;
 const row = (label, ...kids) => { const r = el('div', { className: 'row' }); if (label) { r.setAttribute('role', 'group'); r.setAttribute('aria-label', label); r.append(el('span', { className: 'label', textContent: label })); } r.append(...kids.filter(Boolean)); return r; };
 const button = (text, onclick, on, cls = '') => { const b = el('button', { textContent: text, onclick, className: cls }); if (on !== undefined) b.setAttribute('aria-pressed', on); return b; };
 const note = textContent => el('p', { className: 'note', textContent });
 const group = (...kids) => el('div', { className: 'group' }, ...kids);
-const pick = (label, key, names, after, where) => row(label, ...names.map(n => button(n, () => { box(where)[key] = n; after?.(); save(); renderPanel(); }, box(where)[key] === n)));
+const pick = (label, key, names, after, where) => row(label, ...names.map(n => button(LABELS[key]?.[n] || n, () => { box(where)[key] = n; after?.(); save(); renderPanel(); }, box(where)[key] === n)));
 function slide(label, key, min, max, after, where, step = 1, unit = '') {
   const o = box(where), i = el('input', { type: 'range', min, max, step }), show = el('output'), text = () => { show.textContent = (step < 1 ? (+o[key]).toFixed(step < .1 ? 2 : 1) : o[key]) + unit; };
   i.value = o[key]; text(); i.oninput = () => { o[key] = +i.value; text(); after?.(); save(); };
@@ -437,12 +444,12 @@ const check = (label, key, after, where) => { const o = box(where), i = el('inpu
 function colours(label, key, list, after, withAuto) {
   const set = c => { S[key] = c; after?.(); save(); renderPanel(); }, own = el('input', { type: 'color', className: 'dot', value: S[key][0] === '#' ? S[key] : '#888888' });
   own.setAttribute('aria-label', 'Pick any colour'); own.oninput = () => { S[key] = own.value; after?.(); save(); };
-  return row(label, ...list.map(c => { const b = button('', () => set(c), S[key] === c, 'dot'); b.style.setProperty('--c', c); b.setAttribute('aria-label', c); return b; }), own, withAuto && button('Match backdrop', () => set('auto'), S[key] === 'auto'));
+  return row(label, ...list.map(c => { const b = button('', () => set(c), S[key] === c, 'dot'); b.style.setProperty('--c', c); b.setAttribute('aria-label', c); return b; }), own, withAuto && button('Automatic', () => set('auto'), S[key] === 'auto'));
 }
 const reset = (label, fn) => button(label, () => { fn(); save(); renderPanel(); }, undefined, 'text');
 const resetKeys = (...keys) => () => keys.forEach(k => { S[k] = clone(DEFAULTS[k]); });
 const resetLayout = (...keys) => () => keys.forEach(k => { if (k in L()) L()[k] = DEFAULTS[S.mode][k]; });
-function crop(o, after) { return group(el('span', { className: 'label', textContent: 'Crop' }), slide('Zoom', 'zoom', 1, 4, after, o, .05, '×'), slide('Left / right', 'x', 0, 100, after, o), slide('Up / down', 'y', 0, 100, after, o)); }
+function crop(o, after) { return group(el('span', { className: 'label', textContent: 'Framing' }), slide('Closer', 'zoom', 1, 5, after, o, .05, '×'), slide('Across', 'x', 0, 100, after, o), slide('Height', 'y', 0, 100, after, o)); }
 function thumbs() {
   const w = el('div', { className: 'thumbs' });
   photos.forEach((s, i) => { if (!s.thumb) { s.thumb = canvasOf(96, 96); const k = Math.min(s.src.width, s.src.height); s.thumb.getContext('2d').drawImage(s.src, (s.src.width - k) / 2, (s.src.height - k) / 2, k, k, 0, 0, 96, 96); }
@@ -452,41 +459,41 @@ function thumbs() {
 function goTo(i) { if (playing) setPlaying(false); const n = photos.length; let d = mod(i - Math.round(pos), n); if (L().endless && d > n / 2) d -= n; target = L().endless ? Math.round(pos) + d : i; settling = true; }
 let filmScope = 'all', dateStyle = 0;
 
-const TABS = {
+const PARTS = {
   Photos() {
     sel = clamp(sel, 0, photos.length - 1); const s = photos[sel], touch = () => { s.stale = true; };
     const swap = d => { const j = sel + d; [photos[sel], photos[j]] = [photos[j], photos[sel]]; sel = j; goTo(j); renderPanel(); };
-    return [row('', button(samples ? 'Upload your photos' : 'Add photos', () => $('photos').click(), undefined, 'main')), note(samples ? 'These are sample pictures. They clear when you add yours. Your photos never leave this device.' : `${photos.length} of ${MAX} photos. They never leave this device.`), thumbs(),
-      row(`Photo ${sel + 1}`, Object.assign(button('Move earlier', () => swap(-1)), { disabled: sel === 0 }), Object.assign(button('Move later', () => swap(1)), { disabled: sel === photos.length - 1 }), button('Remove', () => { free([s]); photos.splice(sel, 1); if (!photos.length) loadSamples(); clearTake(); restart(); renderPanel(); })),
-      crop(s.crop, touch), reset('Reset crop', () => { s.crop = { zoom: 1, x: 50, y: 50 }; touch(); })];
+    return [row('', button(samples ? 'Choose pictures' : 'Add more', () => $('photos').click(), undefined, 'main')), note(samples ? 'Jellyroll drew these to get you started. Add your own and they make way. Nothing you add leaves this device.' : `${photos.length} of ${MAX} pictures. Nothing leaves this device.`), thumbs(),
+      row(`Picture ${sel + 1}`, Object.assign(button('Shift left', () => swap(-1)), { disabled: sel === 0 }), Object.assign(button('Shift right', () => swap(1)), { disabled: sel === photos.length - 1 }), button('Remove', () => { free([s]); photos.splice(sel, 1); if (!photos.length) loadSamples(); clearTake(); restart(); renderPanel(); })),
+      crop(s.crop, touch), reset('Undo framing', () => { s.crop = { zoom: 1, x: 50, y: 50 }; touch(); })];
   },
   Clip() {
     let timer; const recut = () => { clearTimeout(timer); timer = setTimeout(cutClip, 350); }, redoClip = () => stale(frames);
-    return [row('', button(clipSample ? 'Upload your clip' : 'Change clip', () => $('clip').click(), undefined, 'main')), note(clipSample ? 'This is a sample clip. A steady shot of 2 to 5 seconds with one clear movement works best.' : 'Your clip never leaves this device.'),
-      group(slide('Start', 'clipStart', 0, Math.max(.1, +(clipDur - .3).toFixed(1)), recut, S, .1, 's'), slide('Length', 'clipLen', .3, Math.max(.5, Math.min(6, +clipDur.toFixed(1))), recut, S, .1, 's')),
-      row('Prints per second', ...[8, 10, 12, 15, 20, 30].map(n => button(String(n), () => { S.clipRate = n; save(); cutClip(); renderPanel(); }, S.clipRate === n))), note(`${frames.length} prints in the deck.`), crop(S.clipCrop, redoClip), reset('Reset crop', () => { S.clipCrop = { zoom: 1, x: 50, y: 50 }; redoClip(); })];
+    return [row('', button(clipSample ? 'Choose a clip' : 'Swap clip', () => $('clip').click(), undefined, 'main')), note(clipSample ? 'This one is a stand-in. Short clips look best: prop the phone up and film one simple action.' : 'Your clip never leaves this device.'),
+      group(slide('Begin at', 'clipStart', 0, Math.max(.1, +(clipDur - .3).toFixed(1)), recut, S, .1, 's'), slide('Keep', 'clipLen', .3, Math.max(.5, Math.min(6, +clipDur.toFixed(1))), recut, S, .1, 's')),
+      row('Prints from each second', ...[8, 10, 12, 15, 20, 30].map(n => button(String(n), () => { S.clipRate = n; save(); cutClip(); renderPanel(); }, S.clipRate === n))), note(`That makes ${frames.length} prints.`), crop(S.clipCrop, redoClip), reset('Undo framing', () => { S.clipCrop = { zoom: 1, x: 50, y: 50 }; redoClip(); })];
   },
   Auto() {
     const c = L(), again = () => { clearTake(); wakeAudio(); setPlaying(true); renderPanel(); }, grid = el('div', { className: 'moves' });
     for (const [name, about, pattern, speed, change] of MOVES[S.mode]) { const b = button('', () => { const d = DEFAULTS[S.mode]; for (const k of ['flight', 'bounce', 'bend', 'tumble', 'shake', 'mess', 'leave', 'wave']) if (k in d) c[k] = d[k]; Object.assign(c, change, { move: name, pattern, speed }); save(); again(); }, c.move === name); b.append(el('span', { textContent: name }), el('small', { textContent: about })); grid.append(b); }
     const own = () => { c.move = ''; };
-    return [grid, row('Build your own', ...Object.keys(PATTERNS).map(p => button(p, () => { c.pattern = p; own(); save(); again(); }, c.pattern === p))), note(PATTERNS[c.pattern].about),
-      group(slide('Speed', 'speed', .4, S.mode === 'clip' ? 30 : 14, () => { own(); if (playing) setPlaying(true); }, c, .1, '/s'), 'bounce' in c && S.mode !== 'clip' && slide('Bounce', 'bounce', 0, 100, own, c)),
-      note(take ? 'Export will use the take you recorded.' : `Export will make a ${clamp(plan().len, 1, 90).toFixed(1)} second video. You don’t need to record.`)];
+    return [grid, row('Or pick a rhythm', ...Object.keys(PATTERNS).map(p => button(LABELS.pattern[p] || p, () => { c.pattern = p; own(); save(); again(); }, c.pattern === p))), note(PATTERNS[c.pattern].about),
+      group(slide('Pace', 'speed', .4, S.mode === 'clip' ? 30 : 14, () => { own(); if (playing) setPlaying(true); }, c, .1, '/s'), 'bounce' in c && S.mode !== 'clip' && slide('Leap', 'bounce', 0, 100, own, c)),
+      note(take ? 'Your recorded drag will be used for the video.' : `This move makes a ${clamp(plan().len, 1, 90).toFixed(1)} second video. Press Make video when you like it.`)];
   },
   Film() {
     const one = S.mode !== 'clip' && filmScope === 'one', s = photos[sel]; if (one && !s.film) s.film = { ...S.film };
     const f = one ? s.film : S.film, touch = () => { if (one) s.stale = true; else redo(); }, mine = () => { if (!one) S.filmName = ''; touch(); };
-    const names = { exposure: 'Exposure', contrast: 'Contrast', colour: 'Colour', warmth: 'Warmth', tint: 'Tint', fade: 'Faded blacks', flash: 'Flash', vignette: 'Vignette', soft: 'Softness', glow: 'Glow', grain: 'Grain', chemistry: 'Chemistry' };
-    return [S.mode !== 'clip' && row('Applies to', button('All photos', () => { filmScope = 'all'; photos.forEach(x => { x.film = null; x.stale = true; }); renderPanel(); }, !one), button(`Only photo ${sel + 1}`, () => { filmScope = 'one'; goTo(sel); renderPanel(); }, one)),
-      row('Film', ...Object.keys(FILMS).map(n => button(n, () => { Object.assign(f, FILMS[n]); if (!one) S.filmName = n; touch(); save(); renderPanel(); }, one ? FILM_KEYS.every(k => f[k] === FILMS[n][k]) : S.filmName === n))),
-      group(slide('Strength', 'strength', 0, 100, touch, f), ...Object.entries(names).map(([k, n]) => slide(n, k, ['exposure', 'contrast', 'colour', 'warmth', 'tint'].includes(k) ? -100 : 0, 100, mine, f))), reset('Reset film', () => { Object.assign(f, FILMS.Summer); if (!one) S.filmName = 'Summer'; touch(); })];
+    const names = { exposure: 'Brightness', contrast: 'Punch', colour: 'Richness', warmth: 'Cool to warm', tint: 'Green to pink', fade: 'Washed out', flash: 'Camera flash', vignette: 'Dark edges', soft: 'Blur', glow: 'Bloom', grain: 'Speckle', chemistry: 'Developer marks' };
+    return [S.mode !== 'clip' && row('Change', button('Every picture', () => { filmScope = 'all'; photos.forEach(x => { x.film = null; x.stale = true; }); renderPanel(); }, !one), button(`Just picture ${sel + 1}`, () => { filmScope = 'one'; goTo(sel); renderPanel(); }, one)),
+      row('Recipe', ...Object.keys(FILMS).map(n => button(n, () => { Object.assign(f, FILMS[n]); if (!one) S.filmName = n; touch(); save(); renderPanel(); }, one ? FILM_KEYS.every(k => f[k] === FILMS[n][k]) : S.filmName === n))),
+      group(slide('Amount', 'strength', 0, 100, touch, f), ...Object.entries(names).map(([k, n]) => slide(n, k, ['exposure', 'contrast', 'colour', 'warmth', 'tint'].includes(k) ? -100 : 0, 100, mine, f))), reset('Undo look', () => { Object.assign(f, FILMS.Summer); if (!one) S.filmName = 'Summer'; touch(); })];
   },
   Frame() {
     const mine = () => { S.frameName = ''; redo(); };
-    return [pick('Format', 'shape', Object.keys(SHAPES), redo), row('Finish', ...Object.keys(FRAMES).map(n => button(n, () => { Object.assign(S, FRAMES[n], { frameName: n }); if (n === 'Ink' && luma(S.ink) < .5) S.ink = '#ffffff'; else if (n !== 'Ink' && S.ink === '#ffffff') S.ink = '#20232e'; redo(); save(); renderPanel(); }, S.frameName === n))),
-      colours('Paper colour', 'paper', ['#f7f5ef', '#eee6d2', '#1a191c', '#e96a8c', '#bfe3d2', '#a9c7ea'], mine),
-      group(...[['Paper texture', 'texture'], ['Dust, scratches', 'dust'], ['Yellowing', 'yellow'], ['Wear', 'wear'], ['Torn edge', 'torn'], ['Corners', 'corners']].map(([n, k]) => slide(n, k, 0, 100, mine))), reset('Reset frame', () => { Object.assign(S, FRAMES.Album, { frameName: 'Album', shape: 'Square' }); redo(); })];
+    return [pick('Shape', 'shape', Object.keys(SHAPES), redo), row('Paper', ...Object.keys(FRAMES).map(n => button(n, () => { Object.assign(S, FRAMES[n], { frameName: n }); if (n === 'Ink' && luma(S.ink) < .5) S.ink = '#ffffff'; else if (n !== 'Ink' && S.ink === '#ffffff') S.ink = '#20232e'; redo(); save(); renderPanel(); }, S.frameName === n))),
+      colours('Border colour', 'paper', ['#f7f5ef', '#eee6d2', '#1a191c', '#e96a8c', '#bfe3d2', '#a9c7ea'], mine),
+      group(...[['Fibres', 'texture'], ['Specks and marks', 'dust'], ['Age', 'yellow'], ['Handling', 'wear'], ['Rough edges', 'torn'], ['Roundness', 'corners']].map(([n, k]) => slide(n, k, 0, 100, mine))), reset('Undo paper', () => { Object.assign(S, FRAMES.Album, { frameName: 'Album', shape: 'Square' }); redo(); })];
   },
   Caption() {
     const out = [], clip = S.mode === 'clip', s = photos[sel];
@@ -495,41 +502,55 @@ const TABS = {
       const t = el('input', { type: 'text', value: s.text, placeholder: 'Write a caption', maxLength: 40 }), d = el('input', { type: 'date', value: s.date }); t.setAttribute('aria-label', `Caption for photo ${sel + 1}`); d.setAttribute('aria-label', `Date of photo ${sel + 1}`);
       t.oninput = () => { s.text = t.value; s.stale = true; }; d.onchange = () => { s.date = d.value; s.text = dateText(d.value, dateStyle); s.stale = true; renderPanel(); };
       const every = fn => () => { photos.forEach((x, i) => { x.text = fn(x, i); x.stale = true; }); renderPanel(); };
-      out.push(thumbs(), row(`Photo ${sel + 1}`, t, d), row('Date style', ...DATE_STYLES.map((n, i) => button(n, () => { dateStyle = i; if (s.date) { s.text = dateText(s.date, i); s.stale = true; } else toast('Set a date for this photo first.'); renderPanel(); }, dateStyle === i))),
-        row('Write on every photo', button('Dates', () => { if (!photos.some(x => x.date)) return toast('These photos have no dates saved in them. Set them one by one.'); every(x => dateText(x.date, dateStyle))(); }), button('This caption', every(() => s.text)), button('Months', every((x, i) => dateText(`2026-${String(i % 12 + 1).padStart(2, '0')}-01`, 2).split(' ')[0])), button('Numbers', every((x, i) => `no. ${i + 1}`)), button('Clear all', every(() => ''))));
+      out.push(thumbs(), row(`Picture ${sel + 1}`, t, d), row('Write dates as', ...DATE_STYLES.map((n, i) => button(n, () => { dateStyle = i; if (s.date) { s.text = dateText(s.date, i); s.stale = true; } else toast('Set a date for this photo first.'); renderPanel(); }, dateStyle === i))),
+        row('Fill every print with', button('Its date', () => { if (!photos.some(x => x.date)) return toast('These photos have no dates saved in them. Set them one by one.'); every(x => dateText(x.date, dateStyle))(); }), button('These words', every(() => s.text)), button('Month names', every((x, i) => dateText(`2026-${String(i % 12 + 1).padStart(2, '0')}-01`, 2).split(' ')[0])), button('Counting', every((x, i) => `no. ${i + 1}`)), button('Nothing', every(() => ''))));
     }
-    const hands = row('Handwriting', ...HANDS.map(h => { const b = button(h, () => { S.hand = h; redo(); save(); renderPanel(); }, S.hand === h); b.style.fontFamily = `"${h}"`; b.style.fontWeight = 400; return b; }));
-    out.push(hands, colours('Ink', 'ink', INKS, redo), group(slide('Size', 'inkSize', 40, 220, redo), slide('Tilt', 'inkTilt', -20, 20, redo, S, 1, '°'), slide('Left / right', 'inkX', -40, 40, redo), slide('Up / down', 'inkY', -8, 80, redo)), reset('Reset caption style', () => { resetKeys('hand', 'ink', 'inkSize', 'inkTilt', 'inkX', 'inkY')(); redo(); }));
+    const hands = row('Pen', ...HANDS.map(h => { const b = button(h, () => { S.hand = h; redo(); save(); renderPanel(); }, S.hand === h); b.style.fontFamily = `"${h}"`; b.style.fontWeight = 400; return b; }));
+    out.push(hands, colours('Pen colour', 'ink', INKS, redo), group(slide('Size', 'inkSize', 50, 200, redo), slide('Slant', 'inkTilt', -25, 25, redo, S, 1, '°'), slide('Across', 'inkX', -40, 40, redo), slide('Height', 'inkY', -8, 80, redo)), reset('Undo pen', () => { resetKeys('hand', 'ink', 'inkSize', 'inkTilt', 'inkX', 'inkY')(); redo(); }));
     return out;
   },
   Text() {
-    const t = el('textarea', { value: S.text, rows: 2, placeholder: 'Words on the video', maxLength: 160 }); t.setAttribute('aria-label', 'Words on the video'); t.oninput = () => { S.text = t.value; save(); };
-    return [check('Show words on the video', 'showText'), row('', t), note('Drag the words on the picture to move them. Pull the corner to resize.'), row('Ideas', ...['The good bits', 'Our summer', 'Twelve months', 'Places we went', 'Us, lately', 'Thank you, 2026'].map(x => button(x, () => { S.text = x; S.showText = true; save(); renderPanel(); }))),
-      row('Lettering', ...Object.keys(FONTS).map(n => { const b = button(n, () => { S.font = n; save(); renderPanel(); }, S.font === n); b.style.font = FONTS[n].replace('1px', '16px'); return b; })), pick('Style', 'style', ['Plain', 'Outline', 'Label']), pick('Line up', 'align', ['Left', 'Centre', 'Right']), pick('Layer', 'layer', ['In front', 'Behind prints']), check('Capital letters', 'caps'), colours('Colour', 'textColour', COLOURS, null, true),
-      group(slide('Size', 'textSize', 20, 400), slide('Tilt', 'textTilt', -90, 90, null, S, 1, '°'), slide('Letter spacing', 'letter', -10, 100), slide('Line spacing', 'line', 70, 200), slide('Left / right', 'textX', 0, 100), slide('Up / down', 'textY', 0, 100)), reset('Reset words', resetKeys('showText', 'text', 'font', 'style', 'align', 'layer', 'caps', 'textColour', 'textSize', 'textTilt', 'letter', 'line', 'textX', 'textY'))];
+    const t = el('textarea', { value: S.text, rows: 2, placeholder: 'Your headline', maxLength: 160 }); t.setAttribute('aria-label', 'Your headline'); t.oninput = () => { S.text = t.value; save(); };
+    return [check('Add a headline', 'showText'), row('', t), note('Move the headline by hand on the preview, or stretch it from its corner.'), row('Try one', ...['The good bits', 'Our summer', 'Twelve months', 'Places we went', 'Us, lately', 'Thank you, 2026'].map(x => button(x, () => { S.text = x; S.showText = true; save(); renderPanel(); }))),
+      row('Lettering', ...Object.keys(FONTS).map(n => { const b = button(n, () => { S.font = n; save(); renderPanel(); }, S.font === n); b.style.font = FONTS[n].replace('1px', '16px'); return b; })), pick('Fill', 'style', ['Plain', 'Outline', 'Label']), pick('Line up', 'align', ['Left', 'Centre', 'Right']), pick('Place it', 'layer', ['In front', 'Behind prints']), check('ALL CAPS', 'caps'), colours('Colour', 'textColour', COLOURS, null, true),
+      group(slide('Size', 'textSize', 30, 360), slide('Slant', 'textTilt', -90, 90, null, S, 1, '°'), slide('Letters apart', 'letter', -5, 80), slide('Lines apart', 'line', 80, 180), slide('Across', 'textX', 0, 100), slide('Height', 'textY', 0, 100)), reset('Undo headline', resetKeys('showText', 'text', 'font', 'style', 'align', 'layer', 'caps', 'textColour', 'textSize', 'textTilt', 'letter', 'line', 'textX', 'textY'))];
   },
   Layout() {
     const w = (n, k, a, b, u) => slide(n, k, a, b, null, L(), 1, u), restartAll = () => restart();
-    if (S.mode === 'wheel') return [pick('Shape', 'arch', ['Arch', 'Smile'], null, 'L'), group(w('Print size', 'size', 35, 85), w('Spacing', 'space', 2, 100), w('Curve', 'curve', 0, 100), w('Turn', 'turn', 0, 90, '°'), w('Lean', 'lean', -45, 45, '°'), w('Gap', 'gap', 0, 100), w('Prints in view', 'inView', 2, 15), w('Distance', 'distance', 0, 100), w('Wheel height', 'wheelY', -110, 110), w('Print height', 'printY', -90, 60), w('Left / right', 'x', -50, 50), w('Perspective', 'persp', 0, 100), w('Mess', 'mess', 0, 100), w('Thickness', 'thick', 5, 100), w('Shadow', 'shadow', 0, 100)), check('Endless, the first print follows the last', 'endless', restartAll, L()), reset('Reset wheel', resetLayout('arch', 'size', 'space', 'curve', 'turn', 'lean', 'gap', 'inView', 'distance', 'wheelY', 'printY', 'x', 'persp', 'mess', 'thick', 'shadow', 'endless'))];
-    return [group(w('Print size', 'size', 35, 95), w('Spacing', 'space', 0, 100), w('Angle', 'angle', 0, 180, '°'), w('Perspective', 'persp', 0, 100), w('Prints behind', 'behind', 1, 14), w('Mess', 'mess', 0, 100), w('Thickness', 'thick', 5, 100), w('Shadow', 'shadow', 0, 100), w('Left / right', 'x', -50, 50), w('Up / down', 'y', -70, 70)), check('Endless, the first print follows the last', 'endless', restartAll, L()), reset('Reset stack', resetLayout('size', 'space', 'angle', 'persp', 'behind', 'mess', 'thick', 'shadow', 'x', 'y', 'endless'))];
+    if (S.mode === 'wheel') return [pick('Shape', 'arch', ['Arch', 'Smile'], null, 'L'), group(w('Scale', 'size', 35, 85), w('Prints apart', 'space', 2, 100), w('Bow', 'curve', 0, 100), w('Swivel', 'turn', 0, 90, '°'), w('Tip', 'lean', -45, 45, '°'), w('Opening', 'gap', 0, 100), w('How many', 'inView', 2, 15), w('Step back', 'distance', 0, 100), w('Fan height', 'wheelY', -110, 110), w('Picked print', 'printY', -90, 60), w('Across', 'x', -50, 50), w('Depth', 'persp', 0, 100), w('Untidiness', 'mess', 0, 100), w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('arch', 'size', 'space', 'curve', 'turn', 'lean', 'gap', 'inView', 'distance', 'wheelY', 'printY', 'x', 'persp', 'mess', 'thick', 'shadow', 'endless'))];
+    return [group(w('Scale', 'size', 35, 95), w('Prints apart', 'space', 0, 100), w('Direction', 'angle', 0, 180, '°'), w('Depth', 'persp', 0, 100), w('Pile depth', 'behind', 1, 12), w('Untidiness', 'mess', 0, 100), w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100), w('Across', 'x', -50, 50), w('Height', 'y', -70, 70)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('size', 'space', 'angle', 'persp', 'behind', 'mess', 'thick', 'shadow', 'x', 'y', 'endless'))];
   },
   Motion() {
     const w = (n, k, a = 0, b = 100, s = 1, u = '') => slide(n, k, a, b, null, L(), s, u), deck = S.mode !== 'wheel';
-    return [deck && pick('Prints fly', 'leave', ['Over', 'Under'], null, 'L'), deck && note('Over: towards you, across the picture. Under: behind the deck, so the front picture is never covered.'), deck && pick('Prints leave to the', 'exit', ['Right', 'Left'], null, 'L'),
-      group(w('Flight time', 'flight', .2, 1.4, .02, 's'), S.mode !== 'clip' && w('Bounce', 'bounce'), !deck && w('Shock wave', 'wave'), w('Bend', 'bend'), w('Tumble', 'tumble'), deck && w('Deck shake', 'shake')), group(w('Gloss', 'gloss'), w('Live tilt', 'tilt')), note('Live tilt rocks the prints gently, so the light slides across the glossy picture.'), reset('Reset motion', resetLayout('leave', 'exit', 'flight', 'bounce', 'wave', 'bend', 'tumble', 'shake', 'gloss', 'tilt'))];
+    return [deck && pick('Thrown prints go', 'leave', ['Over', 'Under'], null, 'L'), deck && note('Choose Underneath to keep the top picture in view the whole time.'), deck && pick('Throw to the', 'exit', ['Right', 'Left'], null, 'L'),
+      group(w('Air time', 'flight', .16, 1.6, .02, 's'), S.mode !== 'clip' && w('Leap', 'bounce'), !deck && w('Ripple', 'wave'), w('Floppiness', 'bend'), w('Somersault', 'tumble'), deck && w('Jolt', 'shake')), group(w('Shine', 'gloss'), w('Rocking', 'tilt')), note('Rocking sways the prints, so light slides over the glossy picture.'), reset('Undo movement', resetLayout('leave', 'exit', 'flight', 'bounce', 'wave', 'bend', 'tumble', 'shake', 'gloss', 'tilt'))];
   },
-  Backdrop: () => [row('Backdrop', ...Object.keys(BACKS).map(n => button(n, () => { S.back = n; S.backColour = BACKS[n][0]; save(); renderPanel(); }, S.back === n))), row('Your own', button(backImage ? 'Change image' : 'Use an image', () => $('backfile').click(), S.back === 'image')), colours('Colour', 'backColour', ['#ffffff', '#e9e7ec', '#f6e3a1', '#cf1f4c', '#15131c', '#3457e0'], () => { S.back = 'plain'; }), reset('Reset backdrop', resetKeys('back', 'backColour'))],
-  Dial: () => [check('Show the dial in the video', 'dial'), pick('Style', 'dialStyle', ['Ruler', 'Ladder', 'Dots']), check('Print counter', 'counter'), check('Show a finger mark while dragging', 'finger'), colours('Colour', 'dialColour', COLOURS, null, true), group(slide('Length', 'dialLen', 20, 90), slide('Left / right', 'dialX', 6, 97), slide('Up / down', 'dialY', 20, 80)), reset('Reset dial', resetKeys('dial', 'dialStyle', 'counter', 'finger', 'dialColour', 'dialLen', 'dialX', 'dialY'))],
-  Sound: () => [check('Sound on, and in the video', 'sound', wakeAudio), group(slide('Dial clicks', 'clicks', 0, 100), slide('Paper', 'paperVol', 0, 100)), reset('Reset sound', resetKeys('sound', 'clicks', 'paperVol'))],
-  Output: () => [pick('Size', 'output', Object.keys(SIZES), sizeStage), pick('Quality', 'quality', Object.keys(QUALITY)), pick('Frame rate', 'fps', ['60 fps', '30 fps']), group(slide('Motion blur', 'blur', 0, 100)), check('Show where Reels puts its buttons (never exported)', 'safe', () => { $('safe').hidden = !S.safe; }), note('Every frame is drawn separately, so the video is smooth even if the preview isn’t. Instagram plays 1080p.'),
-    reset('Reset everything', () => { Object.assign(S, clone(DEFAULTS)); filmScope = 'all'; photos.forEach(x => { x.film = null; }); redo(); sizeStage(); $('safe').hidden = true; setMode('deck'); })],
+  Backdrop: () => [row('Ready-made', ...Object.keys(BACKS).map(n => button(n, () => { S.back = n; S.backColour = BACKS[n][0]; save(); renderPanel(); }, S.back === n))), row('Your own', button(backImage ? 'Change image' : 'Use an image', () => $('backfile').click(), S.back === 'image')), colours('Colour', 'backColour', ['#ffffff', '#e9e7ec', '#f6e3a1', '#cf1f4c', '#15131c', '#3457e0'], () => { S.back = 'plain'; }), reset('Undo background', resetKeys('back', 'backColour'))],
+  Dial: () => [check('Show the strip', 'dial'), pick('Drawn as', 'dialStyle', ['Ruler', 'Ladder', 'Dots']), check('Show the number', 'counter'), check('Show my touch in recordings', 'finger'), colours('Colour', 'dialColour', COLOURS, null, true), group(slide('Length', 'dialLen', 24, 84), slide('Across', 'dialX', 6, 97), slide('Height', 'dialY', 20, 80)), reset('Undo strip', resetKeys('dial', 'dialStyle', 'counter', 'finger', 'dialColour', 'dialLen', 'dialX', 'dialY'))],
+  Sound: () => [check('Play sounds, and keep them in the video', 'sound', wakeAudio), group(slide('Ticks', 'clicks', 0, 100), slide('Rustle', 'paperVol', 0, 100)), reset('Undo sound', resetKeys('sound', 'clicks', 'paperVol'))],
+  Output: () => [pick('Made for', 'output', Object.keys(SIZES), sizeStage), pick('Sharpness', 'quality', Object.keys(QUALITY)), pick('Smoothness', 'fps', ['60 fps', '30 fps']), group(slide('Movement blur', 'blur', 0, 100)), check('Preview where Instagram’s buttons sit', 'safe', () => { $('safe').hidden = !S.safe; }), note('1080p is plenty for Instagram. 30 fps finishes sooner on older phones.'),
+    reset('Start fresh', () => { Object.assign(S, clone(DEFAULTS)); filmScope = 'all'; photos.forEach(x => { x.film = null; }); redo(); sizeStage(); $('safe').hidden = true; setMode('deck'); })],
 };
-let tab = 'Auto';
-const tabNames = () => Object.keys(TABS).filter(t => t !== (S.mode === 'clip' ? 'Photos' : 'Clip'));
+// Each tab holds one or more parts. Tabs with several show them as fold-out sections.
+const TABS = {
+  Moves: [['Moves', 'Auto']], Pictures: [['Pictures', 'Photos']], Clip: [['Clip', 'Clip']], Look: [['Print paper', 'Frame'], ['Colour and film', 'Film']],
+  Words: [['On the prints', 'Caption'], ['Headline', 'Text']], Scene: [['Arrangement', 'Layout'], ['Background', 'Backdrop'], ['Counter strip', 'Dial']], Feel: [['Movement and shine', 'Motion'], ['Sound', 'Sound']], Save: [['Video', 'Output']],
+};
+const open = { Look: 'Frame', Words: 'Caption', Scene: 'Layout', Feel: 'Motion' };
+function contents(name) {
+  if (TABS[name].length === 1) return PARTS[TABS[name][0][1]]();
+  return TABS[name].flatMap(([title, part]) => {
+    const on = open[name] === part, head = el('button', { className: 'fold', textContent: title, onclick: () => { open[name] = on ? '' : part; renderPanel(); [...$('panel').querySelectorAll('.fold')].find(b => b.textContent === title).focus(); } });
+    head.setAttribute('aria-expanded', on);
+    return [head, on && el('div', { className: 'part' }, ...PARTS[part]().filter(Boolean))];
+  });
+}
+let tab = 'Moves';
+const tabNames = () => Object.keys(TABS).filter(t => t !== (S.mode === 'clip' ? 'Pictures' : 'Clip'));
 function renderPanel() {
   if (!tabNames().includes(tab)) tab = tabNames()[0];
   const same = $('panel').dataset.tab === tab, top = $('panel').scrollTop;
-  $('panel').replaceChildren(...TABS[tab]().filter(Boolean)); $('panel').dataset.tab = tab; $('panel').scrollTop = same ? top : 0; $('panel').setAttribute('aria-label', tab);
+  $('panel').replaceChildren(...contents(tab).filter(Boolean)); $('panel').dataset.tab = tab; $('panel').scrollTop = same ? top : 0; $('panel').setAttribute('aria-label', tab);
   const nav = $('tabs').scrollLeft, focus = document.activeElement?.parentElement === $('tabs');
   $('tabs').replaceChildren(...tabNames().map(n => { const b = el('button', { textContent: n, tabIndex: n === tab ? 0 : -1, onclick: () => { tab = n; renderPanel(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === tab); return b; }));
   $('tabs').scrollLeft = nav; if (focus) $('tabs').querySelector('[aria-selected=true]').focus();
@@ -541,14 +562,14 @@ function setMode(m) {
   const other = m === 'clip' ? photos : frames; if ((m === 'clip') !== (S.mode === 'clip')) free(other);
   S.mode = m; save(); clearTake(); if (m === 'clip' && !frames.length) cutClip();
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === m);
-  $('hint').textContent = m === 'wheel' ? 'Swipe left or right' : 'Drag up or down'; view.setAttribute('aria-valuemax', list().length || 1); restart(); renderPanel();
+  $('hint').textContent = m === 'wheel' ? 'Slide sideways' : 'Pull down'; view.setAttribute('aria-valuemax', list().length || 1); restart(); renderPanel();
 }
-for (const [m, n] of [['deck', 'Deck'], ['wheel', 'Wheel'], ['clip', 'Video']]) { const b = button(n, () => { if (!exporting) setMode(m); }); b.dataset.mode = m; $('modes').append(b); }
+for (const [m, n] of [['deck', 'Pile'], ['wheel', 'Fan'], ['clip', 'Clip']]) { const b = button(n, () => { if (!exporting) setMode(m); }); b.dataset.mode = m; $('modes').append(b); }
 $('play').onclick = () => { wakeAudio(); setPlaying(!playing); };
 $('rec').onclick = () => { wakeAudio(); toggleRecord(); };
 $('export').onclick = startExport;
 $('take').lastElementChild.onclick = () => { clearTake(); renderPanel(); };
-$('full').onclick = () => { const on = document.body.classList.toggle('full'); $('full').textContent = on ? 'Show controls' : 'Full view'; $('full').setAttribute('aria-pressed', on); };
+$('full').onclick = () => { const on = document.body.classList.toggle('full'); $('full').textContent = on ? 'Show controls' : 'Hide controls'; $('full').setAttribute('aria-pressed', on); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('full')) $('full').click(); });
 
 function loadSamples() {

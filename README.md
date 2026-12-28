@@ -1,6 +1,6 @@
 # Jellyroll
 
-Turn photos or a short clip into glossy instant prints that fly, and save a vertical video for Reels.
+Turn photos or a short clip into glossy paper prints you can throw around, then save it as a video.
 
 Made by [@jellyfees](https://www.instagram.com/jellyfees/).
 
