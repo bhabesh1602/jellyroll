@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jellyroll</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Turn photos or a short clip into glossy instant prints that fly, and save a vertical video. Free, in your browser.">
+<meta name="theme-color" content="#eceaf0">
+<meta property="og:title" content="Jellyroll">
+<meta property="og:description" content="Turn photos or a short clip into glossy instant prints that fly, and save a vertical video.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 26c0-14 4-20 12-20s12 6 12 20c0 3-24 3-24 0z' fill='%23d5124a'/%3E%3Cpath d='M9 19c0-5 2-8 5-9' stroke='%23fff' stroke-width='2.500' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bagel+Fat+One&family=Caveat&family=Covered+By+Your+Grace&family=DM+Serif+Display:ital@0;1&family=Figtree:wght@300;400;600;700&family=Gochi+Hand&family=Homemade+Apple&family=Nothing+You+Could+Do&family=Permanent+Marker&family=Reenie+Beanie&family=Rock+Salt&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 translate="no">Jellyroll</h1>
+  <div id="modes" role="group" aria-label="Layout"></div>
+  <a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener" translate="no">@jellyfees</a>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="view" tabindex="0" role="slider" aria-label="Roll through prints" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"></canvas>
+    <div id="safe" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="textbox" hidden><b></b></div>
+    <p id="hint"></p>
+    <p id="clock" role="status" hidden></p>
+  </div>
+  <button id="full" aria-pressed="false">Full view</button>
+</main>
+<div id="controls">
+  <div id="transport" role="group" aria-label="Playback">
+    <button id="play" aria-pressed="false">Play</button>
+    <button id="rec" aria-pressed="false">Record</button>
+    <button id="export" class="main">Export video</button>
+  </div>
+  <div id="take" hidden><span></span><button class="text">Delete take</button></div>
+  <nav id="tabs" role="tablist" aria-label="Settings"></nav>
+  <section id="panel" role="tabpanel"></section>
+</div>
+<input id="photos" type="file" accept="image/*,.heic,.heif" multiple hidden>
+<input id="clip" type="file" accept="video/*" hidden>
+<input id="backfile" type="file" accept="image/*" hidden>
+<p id="toast" role="status" aria-live="polite"></p>
+<dialog id="out" aria-labelledby="outTitle">
+  <h2 id="outTitle">Exporting</h2>
+  <div id="working">
+    <p id="stageNote"></p>
+    <progress max="1" value="0" aria-label="Export progress"></progress>
+    <button id="cancel">Cancel</button>
+  </div>
+  <div id="ready" hidden>
+    <video playsinline controls loop></video>
+    <p id="info"></p>
+    <a id="save" class="main button">Save video</a>
+    <button id="share" hidden>Share</button>
+    <button id="credit">Copy “Made with Jellyroll by @jellyfees”</button>
+    <a class="button" href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener">Follow @jellyfees</a>
+    <button id="close" class="text">Back to editing</button>
+  </div>
+</dialog>
+<script src="gl.js"></script><script src="motion.js"></script><script src="media.js"></script><script src="app.js"></script>
+</body>
+</html>
