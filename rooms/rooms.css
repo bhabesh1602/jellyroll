@@ -1,0 +1,37 @@
+/* Darkroom and Film Roll. Loaded only by those two pages, on top of the main style.css */
+.darkroom{--field:#3b1713}
+.film-roll{--field:#e9b23c}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#brand{display:inline-flex;align-items:center;min-width:44px;min-height:44px;padding:0;justify-self:start}
+#brand img{height:32px;width:auto}
+#brand img.short-name{height:28px}
+#modes{min-width:0;overflow-x:auto;scrollbar-width:none}
+#modes a{display:flex;align-items:center;min-height:38px;padding:4px 14px;border-radius:var(--r);white-space:nowrap;font-size:var(--t-m);text-decoration:none}
+#modes a:hover{background:var(--well-2)}
+#modes a[aria-current]{background:var(--ink);color:var(--paper)}
+#view{cursor:pointer;touch-action:manipulation}
+#view:active{cursor:pointer}
+#stage{background:repeating-conic-gradient(#fff 0 25%,#ddd6ca 0 50%) 0 0/24px 24px}
+#deckbar{gap:var(--s2)}
+#line{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:var(--s3);width:min(440px,100%);color:var(--ink);font-size:14px;font-weight:600}
+.darkroom #line{color:var(--paper)}
+.darkroom :is(#transport,main,#line) :focus-visible{outline-color:var(--paper)}
+#line input{height:28px;--track:linear-gradient(90deg,#8d837880 var(--from),currentColor var(--from) var(--to),#8d837880 var(--to))}
+#time{text-align:right;font-variant-numeric:tabular-nums}
+.fail{max-width:40ch;padding:20px;font-weight:600;background:var(--paper);border-radius:var(--r)}
+.frames{list-style:none;padding:0;margin-bottom:18px;display:grid;gap:var(--s2)}
+.moves canvas.graph{aspect-ratio:2/1}
+.moves button[aria-pressed=true]:has(.graph)::after{aspect-ratio:1.9}
+.photo{display:block;width:100%;max-height:220px;object-fit:contain;background:var(--film);padding:10px;border-radius:var(--r-print);margin-bottom:14px}
+.film-roll .sprockets{background:var(--field)}
+#negs button.drag{opacity:.45}
+@media(max-width:759px){
+  .photo{max-height:130px}
+  header{padding-inline:10px}
+  header>a:last-child{display:none}
+  #modes a{padding:4px 11px}
+}
+@media(min-width:760px) and (max-width:1099px){.full-name{display:none}.short-name{display:block!important}#modes a{padding:4px 11px}}
+.darkroom #app{grid-template-columns:minmax(0,1fr) auto}
+@media(min-width:760px){.darkroom #app{grid-template:"head head head" auto "main tabs panel" minmax(0,1fr) "deck tabs panel" auto/minmax(0,1fr) 76px 316px}}
+@media(min-width:1100px){.darkroom #app{grid-template-columns:minmax(0,1fr) 84px 384px}}

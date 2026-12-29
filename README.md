@@ -17,6 +17,11 @@ No build step: open `index.html`, or serve the folder.
 | `gl.js` | WebGL film and prints |
 | `motion.js` | Movement and ready-made moves |
 | `media.js` | Sample pictures, sounds and the MP4 writer |
+| `darkroom/`, `film-roll/` | The two separate pages. Each is only a head and a list of scripts |
+| `rooms/kit.js` | Shared by those two pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
+| `rooms/darkroom.js` | Darkroom: the tray, the liquid, how the print comes up, its controls |
+| `rooms/film-roll.js` | Film Roll: the strip, the camera gate, how the film advances, its controls |
+| `rooms/rooms.css`, `rooms/links.css` | Styles for the two pages, and for the links to them |
 | `brand/` | Wordmark, mark, app icons and the social picture |
 
 ## Look and feel
@@ -24,3 +29,12 @@ No build step: open `index.html`, or serve the folder.
 - **Logo:** the "o" is a roll of film seen from the end, with its leader running out along the line. The roll on its own is the small version and the app icon.
 - **Type:** Dela Gothic One for the name and headings, Instrument Sans for everything else. The other fonts are only for words people put in their videos.
 - **Colour:** paper and ink, with tomato for the main action and for marking what is chosen. Each format has its own colour (Pile violet, Fan lime, Clip blue). A new format needs a colour in `style.css` and `FIELDS`, and an entry in `FORMATS`.
+
+
+## Darkroom and Film Roll
+
+These are separate pages with their own state and drawing code. They read `style.css`, `motion.js` and `media.js` but the main editor never loads them, so a fault there can't reach Pile, Fan or Clip.
+
+Each page draws any moment of its animation from the time alone (`sceneAt(t)` in Darkroom, `along(t)` in Film Roll). The preview and the video call the same function, so a video comes out the same on a slow or fast device. Film Roll measures everything in millimetres of real 35mm film.
+
+See-through video is a WebM with two streams, colour and transparency, because MP4 can't hold transparency. Chrome and Edge can make it. MOV with transparency isn't offered: browsers can't encode it.

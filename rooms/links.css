@@ -1,0 +1,10 @@
+/* Only the links from the main editor to Darkroom and Film Roll */
+#rooms{display:none;gap:3px}
+#rooms a,#moreRooms a{display:flex;align-items:center;min-height:44px;padding:4px 12px;border-radius:var(--r);color:inherit;font-weight:600;font-size:var(--t-m);text-decoration:none;white-space:nowrap}
+#rooms a:hover,#moreRooms a:hover{background:var(--well)}
+.new a{text-underline-offset:3px}
+#more{padding:0;width:40px;flex:none}
+#moreRooms{position:fixed;inset:auto;top:calc(max(8px,env(safe-area-inset-top)) + 50px);right:12px;margin:0;border:0;padding:6px;border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:var(--lift)}
+@media(min-width:760px) and (max-width:999px){#more{justify-self:end;position:absolute;right:120px}}
+@media(min-width:1000px){#more{display:none}#rooms{display:flex}header{grid-template-columns:1fr auto auto 1fr}}
+@media(max-width:350px){#more{width:34px}}
