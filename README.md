@@ -21,6 +21,7 @@ No build step: open `index.html`, or serve the folder.
 | `rooms/kit.js` | Shared by those two pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
 | `rooms/darkroom.js` | Darkroom: a close-up of the print under the developer, how it comes up, its controls |
 | `rooms/film-roll.js` | Film Roll: the strip, the metal gate, how the film advances, its controls |
+| `rooms/home.js`, `rooms/home/` | The two moving cards for those pages on the front page |
 | `rooms/samples/` | Sample photographs for those two pages, with credits and licences in `CREDITS.md` |
 | `rooms/rooms.css`, `rooms/links.css` | Styles for the two pages, and for the links to them |
 | `brand/` | Wordmark, mark, app icons and the social picture |
