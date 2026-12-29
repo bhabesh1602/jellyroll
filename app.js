@@ -80,7 +80,7 @@ try { R = new Renderer($('view')); } catch (e) { $('hint').textContent = 'This b
 const MAX = 60;
 let photos = [], samples = true, frames = [], clipSample = true, clipFile = null, clipDur = 2.5, sel = 0, serial = 1;
 const list = () => S.mode === 'clip' ? frames : photos;
-const shot = (src, text = '', date = '') => ({ src, text, date, crop: { zoom: 1, x: 50, y: 50 }, film: null, seed: (serial++ * .618) % 1 * 40, tex: null, stale: true });
+const shot = (src, text = '', date = '') => ({ id: serial, src, text, date, crop: { zoom: 1, x: 50, y: 50 }, film: null, seed: (serial++ * .618) % 1 * 40, tex: null, stale: true });
 const stale = l => l.forEach(s => { s.stale = true; });
 const redo = () => { stale(photos); stale(frames); };
 const free = l => l.forEach(s => { R.drop(s.tex); s.tex = null; s.stale = true; });
@@ -225,7 +225,9 @@ let last = 0, slow = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = clamp((now - last) / 1000, .001, .05); last = now;
-  if (exporting || !list().length) return;
+  if (exporting) return;
+  Proofs.tick(dt);
+  if (!$('home').hidden || !list().length) return;
   if (playing) {
     const pl = plan(), n = list().length; playT += dt;
     if (playT >= pl.len) { playT -= pl.len; if (pl.loops) playBase += Math.round(pl.at(pl.len)); else if (L().endless && Math.round(pl.at(pl.len)) % n === n - 1) playBase += Math.round(pl.at(pl.len)) + 1; }
@@ -248,7 +250,7 @@ function loop(now) {
   if (sim.events.length) { hear(sim.events); sim.events = []; }
   R.frame(moments, [dial(pos, list().length), fingerMark(finger)].filter(Boolean));
   const cur = String(mod(sim.cur, list().length) + 1);
-  if ($('view').getAttribute('aria-valuenow') !== cur) $('view').setAttribute('aria-valuenow', cur);
+  if ($('view').getAttribute('aria-valuenow') !== cur) { $('view').setAttribute('aria-valuenow', cur); markStrip(); }
   placeTextbox();
   const next = list().find(s => s.stale); if (next && !sim.moving) develop(next); // finish the rest while idle
 }
@@ -279,7 +281,7 @@ view.addEventListener('wheel', e => { e.preventDefault(); wheelSum += e.deltaY; 
 
 const tb = $('textbox'); let tbDrag = null;
 function placeTextbox() {
-  const show = tab === 'Words' && open.Words === 'Text' && wordBox && !exporting; tb.hidden = !show; if (!show) return;
+  const show = tab === 'Words' && open.Words === 'Text' && panelShown() && wordBox && !exporting; tb.hidden = !show; if (!show) return;
   const k = view.clientWidth / 1080; tb.style.width = wordBox.w * k + 'px'; tb.style.height = wordBox.h * k + 'px';
   tb.style.left = S.textX + '%'; tb.style.top = S.textY + '%'; tb.style.transform = `translate(-50%,-50%) rotate(${S.textTilt}deg)`;
 }
@@ -299,7 +301,7 @@ async function addPhotos(files) {
   const room = samples ? MAX : MAX - photos.length; if (!room) return toast(`You can use up to ${MAX} photos. Remove one to add another.`);
   toast('Developing your photos…'); const added = [], bad = [];
   for (const f of files.slice(0, room)) { try { const src = await readImage(f), date = await photoDate(f); added.push(shot(src, date ? dateText(date, 0) : '', date)); } catch { bad.push(f); } }
-  if (added.length) { if (samples) { free(photos); photos = []; samples = false; } photos.push(...added); sel = photos.length - added.length; clearTake(); restart(); renderPanel(); }
+  if (added.length) { if (samples) { free(photos); photos = []; samples = false; } photos.push(...added); sel = photos.length - added.length; clearTake(); if (S.mode === 'clip') setMode('deck'); closeHome(); restart(); renderPanel(); }
   if (bad.length) toast(bad.some(f => /hei[cf]$/i.test(f.name)) ? `Couldn’t open ${bad.length} HEIC ${bad.length === 1 ? 'photo' : 'photos'}. Open Jellyroll in Safari, or save as JPG first.` : `Couldn’t open ${bad.length === 1 ? bad[0].name : bad.length + ' photos'}. Try JPG or PNG.`);
   else toast(files.length > room ? `Added ${added.length}. The limit is ${MAX} photos.` : `Added ${added.length} ${added.length === 1 ? 'photo' : 'photos'}`);
 }
@@ -326,11 +328,12 @@ async function cutClip() {
   made.forEach((s, i) => { s.seed = 3 + (i % 5) * 1.7; });
   free(frames); frames = made; if (S.mode === 'clip') { clearTake(); restart(); renderPanel(); }
 }
-async function useClip(file) { clipFile = file; clipSample = false; S.clipStart = 0; S.clipLen = 2.5; if (S.mode !== 'clip') setMode('clip'); await cutClip(); }
+async function useClip(file) { clipFile = file; clipSample = false; S.clipStart = 0; S.clipLen = 2.5; closeHome(); if (S.mode !== 'clip') setMode('clip'); await cutClip(); }
 const picker = (id, fn) => $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) fn(f); });
 picker('photos', addPhotos); picker('clip', f => useClip(f[0]));
 picker('backfile', async ([f]) => { try { backImage = await readImage(f, 2400); backImage.id = serial++; S.back = 'image'; renderPanel(); } catch { toast('Couldn’t open that image. Try JPG or PNG.'); } });
-addEventListener('dragover', e => e.preventDefault());
+let dropTimer; // the cover goes away by itself once dragover stops arriving
+addEventListener('dragover', e => { e.preventDefault(); if (exporting || !e.dataTransfer.types.includes('Files')) return; $('drop').classList.add('on'); clearTimeout(dropTimer); dropTimer = setTimeout(() => $('drop').classList.remove('on'), 250); });
 addEventListener('drop', e => { e.preventDefault(); if (exporting) return; const f = [...e.dataTransfer.files], v = f.find(x => x.type.startsWith('video/')); if (v) useClip(v); else if (f.length) { if (S.mode === 'clip') setMode('deck'); addPhotos(f); } });
 
 const DATE_STYLES = ['4 july', '4 july 2026', 'july 2026', '04.07.26'];
@@ -355,10 +358,10 @@ async function startExport() {
   if (exporting) return; if (recording) toggleRecord();
   wakeAudio(); setPlaying(false); settling = false; dragging = finger = null;
   const W = QUALITY[S.quality], H = Math.round(W * SIZES[S.output] / 2) * 2, fps = parseInt(S.fps), cfg = await videoConfig(W, H, fps);
-  if (!cfg) return toast(window.VideoEncoder ? `This device can’t make ${S.quality} video at ${S.fps}. Choose a lower sharpness in Save.` : 'This browser can’t export video. Try a current Chrome, Edge or Safari.');
+  if (!cfg) return toast(window.VideoEncoder ? `This device can’t make ${S.quality} video at ${S.fps}. Choose a lower sharpness in Export.` : 'This browser can’t export video. Try a current Chrome, Edge or Safari.');
   exporting = true; cancelled = false; let failed = null;
-  $('outTitle').textContent = 'Making your video'; $('working').hidden = false; $('ready').hidden = true; $('stageNote').textContent = 'Drawing every frame.'; $('out').showModal();
-  const bar = $('working').querySelector('progress'); bar.value = 0;
+  $('outTitle').textContent = 'Developing your video'; $('working').hidden = false; $('ready').hidden = true; $('stageNote').textContent = 'Drawing every frame.'; $('out').showModal();
+  const bar = $('working').querySelector('progress'); bar.value = 0; $('proof').width = 270; $('proof').height = Math.round(270 * SIZES[S.output]);
   const mp4 = new Mp4(W, H), enc = new VideoEncoder({ output: (c, m) => { mp4.add(mp4.video, c); if (m?.decoderConfig?.description) mp4.avcC = new Uint8Array(ArrayBuffer.isView(m.decoderConfig.description) ? m.decoderConfig.description.buffer.slice(m.decoderConfig.description.byteOffset, m.decoderConfig.description.byteOffset + m.decoderConfig.description.byteLength) : m.decoderConfig.description); }, error: e => { failed = e; } });
   let silent = false;
   try {
@@ -377,6 +380,7 @@ async function startExport() {
       enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
       for (const e of film.events) sounds.push({ t: e.t - t0, kind: e.kind }); film.events = [];
       bar.value = i / total * .95;
+      if (i % 6 === 0) $('proof').getContext('2d').drawImage(view, 0, 0, $('proof').width, $('proof').height);
       if (i % 20 === 19) { const left = Math.ceil((performance.now() - began) / 1000 / (i + 1) * (total - i)); $('stageNote').textContent = `Drawing every frame. About ${left} ${left === 1 ? 'second' : 'seconds'} left.`; }
       await breathe(); while (enc.encodeQueueSize > 4 && !failed) await new Promise(r => setTimeout(r, 4));
     }
@@ -389,7 +393,7 @@ async function startExport() {
   } catch (e) { console.error(e); failed = e; }
   if (enc.state !== 'closed') enc.close();
   exporting = false; last = performance.now(); redoWidths(); sim.reset(Math.round(pos)); target = pos = Math.round(pos);
-  if (failed || cancelled) { $('out').close(); toast(failed ? 'The video didn’t finish. Try 1080p or 30 fps in Save.' : 'Video cancelled'); }
+  if (failed || cancelled) { $('out').close(); toast(failed ? 'The video didn’t finish. Try 1080p or 30 fps in Export.' : 'Video cancelled'); }
 }
 const redoWidths = () => { for (const s of list()) if (s.width > 760) s.stale = true, s.width = 0; };
 async function addSound(mp4, sounds, len) {
@@ -433,12 +437,17 @@ const box = where => where === 'L' ? L() : where || S;
 const row = (label, ...kids) => { const r = el('div', { className: 'row' }); if (label) { r.setAttribute('role', 'group'); r.setAttribute('aria-label', label); r.append(el('span', { className: 'label', textContent: label })); } r.append(...kids.filter(Boolean)); return r; };
 const button = (text, onclick, on, cls = '') => { const b = el('button', { textContent: text, onclick, className: cls }); if (on !== undefined) b.setAttribute('aria-pressed', on); return b; };
 const note = textContent => el('p', { className: 'note', textContent });
-const group = (...kids) => el('div', { className: 'group' }, ...kids);
-const pick = (label, key, names, after, where) => row(label, ...names.map(n => button(LABELS[key]?.[n] || n, () => { box(where)[key] = n; after?.(); save(); renderPanel(); }, box(where)[key] === n)));
+// A set of controls; a first argument that is text becomes its heading
+const group = (...kids) => { const title = typeof kids[0] === 'string' && kids.shift(), g = el('div', { className: 'group' }, title && el('h3', { textContent: title }), ...kids); if (title) { g.setAttribute('role', 'group'); g.setAttribute('aria-label', title); } return g; };
+const pick = (label, key, names, after, where, icon) => row(label, ...names.map(n => { const b = button(LABELS[key]?.[n] || n, () => { box(where)[key] = n; after?.(); save(); renderPanel(); }, box(where)[key] === n); if (icon) b.prepend(icon(n)); return b; }));
 function slide(label, key, min, max, after, where, step = 1, unit = '') {
-  const o = box(where), i = el('input', { type: 'range', min, max, step }), show = el('output'), text = () => { show.textContent = (step < 1 ? (+o[key]).toFixed(step < .1 ? 2 : 1) : o[key]) + unit; };
+  const o = box(where), i = el('input', { type: 'range', min, max, step }), show = el('output'), text = () => {
+    show.textContent = (step < 1 ? (+o[key]).toFixed(step < .1 ? 2 : 1) : o[key]) + unit;
+    const pc = v => clamp((v - min) / (max - min), 0, 1) * 100, zero = pc(min < 0 ? 0 : min), now = pc(o[key]); // the track fills from zero, not always from the left
+    i.style.setProperty('--from', Math.min(zero, now) + '%'); i.style.setProperty('--to', Math.max(zero, now) + '%');
+  };
   i.value = o[key]; text(); i.oninput = () => { o[key] = +i.value; text(); after?.(); save(); };
-  return el('label', { className: 'range' }, label, i, show);
+  return el('label', { className: 'range' }, el('span', { className: 'name', textContent: label }), i, show);
 }
 const check = (label, key, after, where) => { const o = box(where), i = el('input', { type: 'checkbox', checked: o[key] }); i.onchange = () => { o[key] = i.checked; after?.(); save(); }; return el('label', { className: 'check' }, i, label); };
 function colours(label, key, list, after, withAuto) {
@@ -449,22 +458,65 @@ function colours(label, key, list, after, withAuto) {
 const reset = (label, fn) => button(label, () => { fn(); save(); renderPanel(); }, undefined, 'text');
 const resetKeys = (...keys) => () => keys.forEach(k => { S[k] = clone(DEFAULTS[k]); });
 const resetLayout = (...keys) => () => keys.forEach(k => { if (k in L()) L()[k] = DEFAULTS[S.mode][k]; });
-function crop(o, after) { return group(el('span', { className: 'label', textContent: 'Framing' }), slide('Closer', 'zoom', 1, 5, after, o, .05, '×'), slide('Across', 'x', 0, 100, after, o), slide('Height', 'y', 0, 100, after, o)); }
+function crop(o, after) { return group('Framing', slide('Closer', 'zoom', 1, 5, after, o, .05, '×'), slide('Across', 'x', 0, 100, after, o), slide('Height', 'y', 0, 100, after, o)); }
+const mini = s => { const c = canvasOf(120, 120), k = Math.min(s.src.width, s.src.height); c.getContext('2d').drawImage(s.src, (s.src.width - k) / 2, (s.src.height - k) / 2, k, k, 0, 0, 120, 120); return c; };
 function thumbs() {
   const w = el('div', { className: 'thumbs' });
-  photos.forEach((s, i) => { if (!s.thumb) { s.thumb = canvasOf(96, 96); const k = Math.min(s.src.width, s.src.height); s.thumb.getContext('2d').drawImage(s.src, (s.src.width - k) / 2, (s.src.height - k) / 2, k, k, 0, 0, 96, 96); }
-    const b = button('', () => { sel = i; goTo(i); renderPanel(); }, i === sel); b.append(s.thumb); b.setAttribute('aria-label', `Photo ${i + 1}`); w.append(b); });
+  photos.forEach((s, i) => { s.thumb ||= mini(s);
+    const b = button('', () => { sel = i; goTo(i); renderPanel(); }, i === sel); b.append(s.thumb, el('i', { textContent: i + 1 })); b.setAttribute('aria-label', `Photo ${i + 1}`); w.append(b); });
   return w;
 }
-function goTo(i) { if (playing) setPlaying(false); const n = photos.length; let d = mod(i - Math.round(pos), n); if (L().endless && d > n / 2) d -= n; target = L().endless ? Math.round(pos) + d : i; settling = true; }
+function goTo(i) { if (playing) setPlaying(false); const n = list().length; let d = mod(i - Math.round(pos), n); if (L().endless && d > n / 2) d -= n; target = L().endless ? Math.round(pos) + d : i; settling = true; }
 let filmScope = 'all', dateStyle = 0;
+
+/* ---------- pictures inside the controls ---------- */
+const FIELDS = { deck: '#c9bde8', wheel: '#cfdf82', clip: '#a9c7e0' }, MAT = '#d9d0c0'; // the same colours as --field and --mat in style.css
+const PROOF_VIEW = { deck: { size: 42, x: 4, y: -10, behind: 4 }, wheel: { size: 38, x: 0, wheelY: -14, printY: -30 }, clip: { size: 42, x: 4, y: -10, behind: 4 } };
+let proofSet = { key: '', shots: [] }, inked = 0; // inked: goes up when the pens have loaded
+const lookKey = s => JSON.stringify([s && [s.id, s.crop, s.text, s.film], S.mode === 'clip' && [S.clipCrop, S.clipCaption], S.shape, S.paper, S.texture, S.dust, S.yellow, S.wear, S.torn, S.corners, S.film, S.hand, S.ink, S.inkSize, S.inkTilt, S.inkX, S.inkY, inked]);
+const proofKey = () => S.mode + list().slice(0, 8).map(lookKey).join();
+function proofShots(key) {
+  if (proofSet.key !== key) { Proofs.drop(proofSet.shots); proofSet = { key, shots: Proofs.develop(list().slice(0, 8)) }; }
+  return proofSet.shots;
+}
+// One print, straight on, with some settings swapped
+function stillOf(name, s, over) {
+  if (!s) return '';
+  return Proofs.picture(name, lookKey(s), 168, 168, canvas => {
+    const [p] = Proofs.develop([over.film ? { ...s, film: null } : s], over), h = SHAPES[S.shape].h, paper = S.paper;
+    if (over.paper) S.paper = over.paper;
+    Proofs.scene(canvas, [{ k: 0, tex: p.tex, seed: p.seed, pos: [0, 0, 0], rot: [.04, -.05, .03], bend: [0, 0, 1], lift: .1, order: 0, alpha: 1 }], { size: Math.min(84, 84 / h), persp: 24, thick: 50, shadow: 50, gloss: 12 }, S.mode, MAT);
+    S.paper = paper; Proofs.drop([p]);
+  });
+}
+const swatches = {};
+function swatch(name) {
+  if (swatches[name]) return swatches[name];
+  const c = swatches[name] = canvasOf(120, 120), g = c.getContext('2d'), [colour, paint] = BACKS[name]; g.scale(.16, .16); g.fillStyle = colour; g.fillRect(0, 0, 750, 750); paint?.(g, 750, 750); return c;
+}
+const tiles = (label, names, picture, make) => { const r = row(label, ...names.map(n => { const b = make(n); b.prepend(picture(n)); return b; })); r.classList.add('tiles'); return r; };
+// A small outline of a print or a video shape
+function outline(ratio, pic) {
+  const h = Math.min(18, 18 / ratio), w = h * ratio, x = (22 - w) / 2, y = (22 - h) / 2;
+  return svg(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>` + (pic ? `<rect class="solid" x="${x + pic[0] * w}" y="${y + pic[1] * h}" width="${(pic[2] - pic[0]) * w}" height="${(pic[3] - pic[1]) * h}"/>` : ''), '0 0 22 22');
+}
+// The shape of a rhythm: time runs across, prints go up
+function curve(name) {
+  const p = PATTERNS[name].make(6, 3), at = Array.from({ length: 41 }, (_, i) => p.at(p.len * i / 40 * .999)), top = Math.max(...at), low = Math.min(...at);
+  return svg(`<path d="M${at.map((v, i) => `${(1 + i * .7).toFixed(1)} ${(16 - 13 * (v - low) / (top - low)).toFixed(1)}`).join('L')}"/>`, '0 0 30 18');
+}
+// What the video will be, before it is made
+function docket() {
+  const W = QUALITY[S.quality], H = Math.round(W * SIZES[S.output] / 2) * 2, len = clamp(take ? take.t : plan().len, 1, 90), item = (k, v) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }));
+  return el('div', { className: 'docket' }, el('dl', {}, item('Size', `${W} × ${H}`), item('Length', `${len.toFixed(1)} s`), item('Movement', take ? 'Your take' : L().move || LABELS.pattern[L().pattern] || L().pattern), item('Sound', S.sound ? 'On' : 'Off')), button('Make video', startExport, undefined, 'main'), note('Saved as an MP4, made on this device.'));
+}
 
 const PARTS = {
   Photos() {
     sel = clamp(sel, 0, photos.length - 1); const s = photos[sel], touch = () => { s.stale = true; };
     const swap = d => { const j = sel + d; [photos[sel], photos[j]] = [photos[j], photos[sel]]; sel = j; goTo(j); renderPanel(); };
     return [row('', button(samples ? 'Choose pictures' : 'Add more', () => $('photos').click(), undefined, 'main')), note(samples ? 'Jellyroll drew these to get you started. Add your own and they make way. Nothing you add leaves this device.' : `${photos.length} of ${MAX} pictures. Nothing leaves this device.`), thumbs(),
-      row(`Picture ${sel + 1}`, Object.assign(button('Shift left', () => swap(-1)), { disabled: sel === 0 }), Object.assign(button('Shift right', () => swap(1)), { disabled: sel === photos.length - 1 }), button('Remove', () => { free([s]); photos.splice(sel, 1); if (!photos.length) loadSamples(); clearTake(); restart(); renderPanel(); })),
+      row(`Picture ${sel + 1}`, Object.assign(button('Move earlier', () => swap(-1)), { disabled: sel === 0 }), Object.assign(button('Move later', () => swap(1)), { disabled: sel === photos.length - 1 }), button('Remove', () => { free([s]); photos.splice(sel, 1); if (!photos.length) loadSamples(); clearTake(); restart(); renderPanel(); })),
       crop(s.crop, touch), reset('Undo framing', () => { s.crop = { zoom: 1, x: 50, y: 50 }; touch(); })];
   },
   Clip() {
@@ -474,10 +526,17 @@ const PARTS = {
       row('Prints from each second', ...[8, 10, 12, 15, 20, 30].map(n => button(String(n), () => { S.clipRate = n; save(); cutClip(); renderPanel(); }, S.clipRate === n))), note(`That makes ${frames.length} prints.`), crop(S.clipCrop, redoClip), reset('Undo framing', () => { S.clipCrop = { zoom: 1, x: 50, y: 50 }; redoClip(); })];
   },
   Auto() {
-    const c = L(), again = () => { clearTake(); wakeAudio(); setPlaying(true); renderPanel(); }, grid = el('div', { className: 'moves' });
-    for (const [name, about, pattern, speed, change] of MOVES[S.mode]) { const b = button('', () => { const d = DEFAULTS[S.mode]; for (const k of ['flight', 'bounce', 'bend', 'tumble', 'shake', 'mess', 'leave', 'wave']) if (k in d) c[k] = d[k]; Object.assign(c, change, { move: name, pattern, speed }); save(); again(); }, c.move === name); b.append(el('span', { textContent: name }), el('small', { textContent: about })); grid.append(b); }
+    const c = L(), again = () => { clearTake(); wakeAudio(); setPlaying(true); renderPanel(); }, grid = el('div', { className: 'moves' }), d = DEFAULTS[S.mode], key = proofKey(), shots = () => proofShots(key);
+    for (const [name, about, pattern, speed, change] of MOVES[S.mode]) {
+      const treat = { pattern, speed }; for (const k of ['flight', 'bounce', 'bend', 'tumble', 'shake', 'mess', 'leave', 'wave']) if (k in d) treat[k] = d[k]; Object.assign(treat, change);
+      const b = button('', () => { Object.assign(c, treat, { move: name }); save(); again(); }, c.move === name), look = { ...c, ...treat, ...PROOF_VIEW[S.mode] }, mode = S.mode, back = FIELDS[mode];
+      const pic = Proofs.picture(`${mode}/${name}`, key + JSON.stringify(look), 200, 200, canvas => { const l = shots(); if (!l.length) return; const { sim } = Proofs.start(look, mode, l.length); Proofs.motion(canvas, l, sim, look, mode, back); });
+      const live = { canvas: pic, c: look, mode, back, shots, wait: 0 }, on = () => { if (!calm.matches) Proofs.live.add(live); }, off = () => Proofs.live.delete(live);
+      b.addEventListener('pointerenter', e => e.pointerType === 'mouse' && on()); b.addEventListener('pointerleave', off); b.addEventListener('focus', () => b.matches(':focus-visible') && on()); b.addEventListener('blur', off);
+      b.append(pic, el('span', { textContent: name }), el('small', { textContent: about })); grid.append(b);
+    }
     const own = () => { c.move = ''; };
-    return [grid, row('Or pick a rhythm', ...Object.keys(PATTERNS).map(p => button(LABELS.pattern[p] || p, () => { c.pattern = p; own(); save(); again(); }, c.pattern === p))), note(PATTERNS[c.pattern].about),
+    return [grid, row('Or pick a rhythm', ...Object.keys(PATTERNS).map(p => { const b = button(LABELS.pattern[p] || p, () => { c.pattern = p; own(); save(); again(); }, c.pattern === p); b.prepend(curve(p)); return b; })), note(PATTERNS[c.pattern].about),
       group(slide('Pace', 'speed', .4, S.mode === 'clip' ? 30 : 14, () => { own(); if (playing) setPlaying(true); }, c, .1, '/s'), 'bounce' in c && S.mode !== 'clip' && slide('Leap', 'bounce', 0, 100, own, c)),
       note(take ? 'Your recorded drag will be used for the video.' : `This move makes a ${clamp(plan().len, 1, 90).toFixed(1)} second video. Press Make video when you like it.`)];
   },
@@ -486,14 +545,14 @@ const PARTS = {
     const f = one ? s.film : S.film, touch = () => { if (one) s.stale = true; else redo(); }, mine = () => { if (!one) S.filmName = ''; touch(); };
     const names = { exposure: 'Brightness', contrast: 'Punch', colour: 'Richness', warmth: 'Cool to warm', tint: 'Green to pink', fade: 'Washed out', flash: 'Camera flash', vignette: 'Dark edges', soft: 'Blur', glow: 'Bloom', grain: 'Speckle', chemistry: 'Developer marks' };
     return [S.mode !== 'clip' && row('Change', button('Every picture', () => { filmScope = 'all'; photos.forEach(x => { x.film = null; x.stale = true; }); renderPanel(); }, !one), button(`Just picture ${sel + 1}`, () => { filmScope = 'one'; goTo(sel); renderPanel(); }, one)),
-      row('Recipe', ...Object.keys(FILMS).map(n => button(n, () => { Object.assign(f, FILMS[n]); if (!one) S.filmName = n; touch(); save(); renderPanel(); }, one ? FILM_KEYS.every(k => f[k] === FILMS[n][k]) : S.filmName === n))),
-      group(slide('Amount', 'strength', 0, 100, touch, f), ...Object.entries(names).map(([k, n]) => slide(n, k, ['exposure', 'contrast', 'colour', 'warmth', 'tint'].includes(k) ? -100 : 0, 100, mine, f))), reset('Undo look', () => { Object.assign(f, FILMS.Summer); if (!one) S.filmName = 'Summer'; touch(); })];
+      tiles('Recipe', Object.keys(FILMS), n => stillOf('film/' + n, one ? s : list()[0], { film: FILMS[n] }), n => button(n, () => { Object.assign(f, FILMS[n]); if (!one) S.filmName = n; touch(); save(); renderPanel(); }, one ? FILM_KEYS.every(k => f[k] === FILMS[n][k]) : S.filmName === n)),
+      group(slide('Amount', 'strength', 0, 100, touch, f)), ...[['Light', 'exposure', 'contrast', 'fade', 'flash'], ['Colour', 'colour', 'warmth', 'tint'], ['Lens', 'vignette', 'soft', 'glow'], ['Film', 'grain', 'chemistry']].map(([title, ...keys]) => group(title, ...keys.map(k => slide(names[k], k, ['exposure', 'contrast', 'colour', 'warmth', 'tint'].includes(k) ? -100 : 0, 100, mine, f)))), reset('Undo look', () => { Object.assign(f, FILMS.Summer); if (!one) S.filmName = 'Summer'; touch(); })];
   },
   Frame() {
     const mine = () => { S.frameName = ''; redo(); };
-    return [pick('Shape', 'shape', Object.keys(SHAPES), redo), row('Paper', ...Object.keys(FRAMES).map(n => button(n, () => { Object.assign(S, FRAMES[n], { frameName: n }); if (n === 'Ink' && luma(S.ink) < .5) S.ink = '#ffffff'; else if (n !== 'Ink' && S.ink === '#ffffff') S.ink = '#20232e'; redo(); save(); renderPanel(); }, S.frameName === n))),
+    return [pick('Shape', 'shape', Object.keys(SHAPES), redo, S, n => outline(1 / SHAPES[n].h, SHAPES[n].pic)), tiles('Paper', Object.keys(FRAMES), n => stillOf('paper/' + n, list()[0], FRAMES[n]), n => button(n, () => { Object.assign(S, FRAMES[n], { frameName: n }); if (n === 'Ink' && luma(S.ink) < .5) S.ink = '#ffffff'; else if (n !== 'Ink' && S.ink === '#ffffff') S.ink = '#20232e'; redo(); save(); renderPanel(); }, S.frameName === n)),
       colours('Border colour', 'paper', ['#f7f5ef', '#eee6d2', '#1a191c', '#e96a8c', '#bfe3d2', '#a9c7ea'], mine),
-      group(...[['Fibres', 'texture'], ['Specks and marks', 'dust'], ['Age', 'yellow'], ['Handling', 'wear'], ['Rough edges', 'torn'], ['Roundness', 'corners']].map(([n, k]) => slide(n, k, 0, 100, mine))), reset('Undo paper', () => { Object.assign(S, FRAMES.Album, { frameName: 'Album', shape: 'Square' }); redo(); })];
+      group('Wear and tear', ...[['Fibres', 'texture'], ['Specks and marks', 'dust'], ['Age', 'yellow'], ['Handling', 'wear'], ['Rough edges', 'torn'], ['Roundness', 'corners']].map(([n, k]) => slide(n, k, 0, 100, mine))), reset('Undo paper', () => { Object.assign(S, FRAMES.Album, { frameName: 'Album', shape: 'Square' }); redo(); })];
   },
   Caption() {
     const out = [], clip = S.mode === 'clip', s = photos[sel];
@@ -506,77 +565,140 @@ const PARTS = {
         row('Fill every print with', button('Its date', () => { if (!photos.some(x => x.date)) return toast('These photos have no dates saved in them. Set them one by one.'); every(x => dateText(x.date, dateStyle))(); }), button('These words', every(() => s.text)), button('Month names', every((x, i) => dateText(`2026-${String(i % 12 + 1).padStart(2, '0')}-01`, 2).split(' ')[0])), button('Counting', every((x, i) => `no. ${i + 1}`)), button('Nothing', every(() => ''))));
     }
     const hands = row('Pen', ...HANDS.map(h => { const b = button(h, () => { S.hand = h; redo(); save(); renderPanel(); }, S.hand === h); b.style.fontFamily = `"${h}"`; b.style.fontWeight = 400; return b; }));
-    out.push(hands, colours('Pen colour', 'ink', INKS, redo), group(slide('Size', 'inkSize', 50, 200, redo), slide('Slant', 'inkTilt', -25, 25, redo, S, 1, '°'), slide('Across', 'inkX', -40, 40, redo), slide('Height', 'inkY', -8, 80, redo)), reset('Undo pen', () => { resetKeys('hand', 'ink', 'inkSize', 'inkTilt', 'inkX', 'inkY')(); redo(); }));
+    hands.classList.add('pens'); out.push(hands, colours('Pen colour', 'ink', INKS, redo), group('Size and position', slide('Size', 'inkSize', 50, 200, redo), slide('Slant', 'inkTilt', -25, 25, redo, S, 1, '°'), slide('Across', 'inkX', -40, 40, redo), slide('Height', 'inkY', -8, 80, redo)), reset('Undo pen', () => { resetKeys('hand', 'ink', 'inkSize', 'inkTilt', 'inkX', 'inkY')(); redo(); }));
     return out;
   },
   Text() {
     const t = el('textarea', { value: S.text, rows: 2, placeholder: 'Your headline', maxLength: 160 }); t.setAttribute('aria-label', 'Your headline'); t.oninput = () => { S.text = t.value; save(); };
     return [check('Add a headline', 'showText'), row('', t), note('Move the headline by hand on the preview, or stretch it from its corner.'), row('Try one', ...['The good bits', 'Our summer', 'Twelve months', 'Places we went', 'Us, lately', 'Thank you, 2026'].map(x => button(x, () => { S.text = x; S.showText = true; save(); renderPanel(); }))),
       row('Lettering', ...Object.keys(FONTS).map(n => { const b = button(n, () => { S.font = n; save(); renderPanel(); }, S.font === n); b.style.font = FONTS[n].replace('1px', '16px'); return b; })), pick('Fill', 'style', ['Plain', 'Outline', 'Label']), pick('Line up', 'align', ['Left', 'Centre', 'Right']), pick('Place it', 'layer', ['In front', 'Behind prints']), check('ALL CAPS', 'caps'), colours('Colour', 'textColour', COLOURS, null, true),
-      group(slide('Size', 'textSize', 30, 360), slide('Slant', 'textTilt', -90, 90, null, S, 1, '°'), slide('Letters apart', 'letter', -5, 80), slide('Lines apart', 'line', 80, 180), slide('Across', 'textX', 0, 100), slide('Height', 'textY', 0, 100)), reset('Undo headline', resetKeys('showText', 'text', 'font', 'style', 'align', 'layer', 'caps', 'textColour', 'textSize', 'textTilt', 'letter', 'line', 'textX', 'textY'))];
+      group('Size and position', slide('Size', 'textSize', 30, 360), slide('Slant', 'textTilt', -90, 90, null, S, 1, '°'), slide('Letters apart', 'letter', -5, 80), slide('Lines apart', 'line', 80, 180), slide('Across', 'textX', 0, 100), slide('Height', 'textY', 0, 100)), reset('Undo headline', resetKeys('showText', 'text', 'font', 'style', 'align', 'layer', 'caps', 'textColour', 'textSize', 'textTilt', 'letter', 'line', 'textX', 'textY'))];
   },
   Layout() {
     const w = (n, k, a, b, u) => slide(n, k, a, b, null, L(), 1, u), restartAll = () => restart();
-    if (S.mode === 'wheel') return [pick('Shape', 'arch', ['Arch', 'Smile'], null, 'L'), group(w('Scale', 'size', 35, 85), w('Prints apart', 'space', 2, 100), w('Bow', 'curve', 0, 100), w('Swivel', 'turn', 0, 90, '°'), w('Tip', 'lean', -45, 45, '°'), w('Opening', 'gap', 0, 100), w('How many', 'inView', 2, 15), w('Step back', 'distance', 0, 100), w('Fan height', 'wheelY', -110, 110), w('Picked print', 'printY', -90, 60), w('Across', 'x', -50, 50), w('Depth', 'persp', 0, 100), w('Untidiness', 'mess', 0, 100), w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('arch', 'size', 'space', 'curve', 'turn', 'lean', 'gap', 'inView', 'distance', 'wheelY', 'printY', 'x', 'persp', 'mess', 'thick', 'shadow', 'endless'))];
-    return [group(w('Scale', 'size', 35, 95), w('Prints apart', 'space', 0, 100), w('Direction', 'angle', 0, 180, '°'), w('Depth', 'persp', 0, 100), w('Pile depth', 'behind', 1, 12), w('Untidiness', 'mess', 0, 100), w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100), w('Across', 'x', -50, 50), w('Height', 'y', -70, 70)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('size', 'space', 'angle', 'persp', 'behind', 'mess', 'thick', 'shadow', 'x', 'y', 'endless'))];
+    if (S.mode === 'wheel') return [pick('Shape', 'arch', ['Arch', 'Smile'], null, 'L'), group('The fan', w('How many', 'inView', 2, 15), w('Prints apart', 'space', 2, 100), w('Bow', 'curve', 0, 100), w('Swivel', 'turn', 0, 90, '°'), w('Tip', 'lean', -45, 45, '°'), w('Opening', 'gap', 0, 100), w('Untidiness', 'mess', 0, 100)), group('In the frame', w('Scale', 'size', 35, 85), w('Step back', 'distance', 0, 100), w('Fan height', 'wheelY', -110, 110), w('Picked print', 'printY', -90, 60), w('Across', 'x', -50, 50), w('Depth', 'persp', 0, 100)), group('The card', w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('arch', 'size', 'space', 'curve', 'turn', 'lean', 'gap', 'inView', 'distance', 'wheelY', 'printY', 'x', 'persp', 'mess', 'thick', 'shadow', 'endless'))];
+    return [group('The pile', w('Pile depth', 'behind', 1, 12), w('Prints apart', 'space', 0, 100), w('Direction', 'angle', 0, 180, '°'), w('Untidiness', 'mess', 0, 100)), group('In the frame', w('Scale', 'size', 35, 95), w('Across', 'x', -50, 50), w('Height', 'y', -70, 70), w('Depth', 'persp', 0, 100)), group('The card', w('Card weight', 'thick', 5, 100), w('Shade', 'shadow', 0, 100)), check('Start over after the last print', 'endless', restartAll, L()), reset('Undo arrangement', resetLayout('size', 'space', 'angle', 'persp', 'behind', 'mess', 'thick', 'shadow', 'x', 'y', 'endless'))];
   },
   Motion() {
     const w = (n, k, a = 0, b = 100, s = 1, u = '') => slide(n, k, a, b, null, L(), s, u), deck = S.mode !== 'wheel';
     return [deck && pick('Thrown prints go', 'leave', ['Over', 'Under'], null, 'L'), deck && note('Choose Underneath to keep the top picture in view the whole time.'), deck && pick('Throw to the', 'exit', ['Right', 'Left'], null, 'L'),
-      group(w('Air time', 'flight', .16, 1.6, .02, 's'), S.mode !== 'clip' && w('Leap', 'bounce'), !deck && w('Ripple', 'wave'), w('Floppiness', 'bend'), w('Somersault', 'tumble'), deck && w('Jolt', 'shake')), group(w('Shine', 'gloss'), w('Rocking', 'tilt')), note('Rocking sways the prints, so light slides over the glossy picture.'), reset('Undo movement', resetLayout('leave', 'exit', 'flight', 'bounce', 'wave', 'bend', 'tumble', 'shake', 'gloss', 'tilt'))];
+      group('In the air', w('Air time', 'flight', .16, 1.6, .02, 's'), S.mode !== 'clip' && w('Leap', 'bounce'), !deck && w('Ripple', 'wave'), w('Floppiness', 'bend'), w('Somersault', 'tumble'), deck && w('Jolt', 'shake')), group('In the light', w('Shine', 'gloss'), w('Rocking', 'tilt')), note('Rocking sways the prints, so light slides over the glossy picture.'), reset('Undo movement', resetLayout('leave', 'exit', 'flight', 'bounce', 'wave', 'bend', 'tumble', 'shake', 'gloss', 'tilt'))];
   },
-  Backdrop: () => [row('Ready-made', ...Object.keys(BACKS).map(n => button(n, () => { S.back = n; S.backColour = BACKS[n][0]; save(); renderPanel(); }, S.back === n))), row('Your own', button(backImage ? 'Change image' : 'Use an image', () => $('backfile').click(), S.back === 'image')), colours('Colour', 'backColour', ['#ffffff', '#e9e7ec', '#f6e3a1', '#cf1f4c', '#15131c', '#3457e0'], () => { S.back = 'plain'; }), reset('Undo background', resetKeys('back', 'backColour'))],
-  Dial: () => [check('Show the strip', 'dial'), pick('Drawn as', 'dialStyle', ['Ruler', 'Ladder', 'Dots']), check('Show the number', 'counter'), check('Show my touch in recordings', 'finger'), colours('Colour', 'dialColour', COLOURS, null, true), group(slide('Length', 'dialLen', 24, 84), slide('Across', 'dialX', 6, 97), slide('Height', 'dialY', 20, 80)), reset('Undo strip', resetKeys('dial', 'dialStyle', 'counter', 'finger', 'dialColour', 'dialLen', 'dialX', 'dialY'))],
-  Sound: () => [check('Play sounds, and keep them in the video', 'sound', wakeAudio), group(slide('Ticks', 'clicks', 0, 100), slide('Rustle', 'paperVol', 0, 100)), reset('Undo sound', resetKeys('sound', 'clicks', 'paperVol'))],
-  Output: () => [pick('Made for', 'output', Object.keys(SIZES), sizeStage), pick('Sharpness', 'quality', Object.keys(QUALITY)), pick('Smoothness', 'fps', ['60 fps', '30 fps']), group(slide('Movement blur', 'blur', 0, 100)), check('Preview where Instagram’s buttons sit', 'safe', () => { $('safe').hidden = !S.safe; }), note('1080p is plenty for Instagram. 30 fps finishes sooner on older phones.'),
+  Backdrop: () => [tiles('Ready-made', Object.keys(BACKS), swatch, n => button(n, () => { S.back = n; S.backColour = BACKS[n][0]; save(); renderPanel(); }, S.back === n)), row('Your own', button(backImage ? 'Change image' : 'Use an image', () => $('backfile').click(), S.back === 'image')), colours('Colour', 'backColour', ['#ffffff', '#e9e7ec', '#f6e3a1', '#cf1f4c', '#15131c', '#3457e0'], () => { S.back = 'plain'; }), reset('Undo background', resetKeys('back', 'backColour'))],
+  Dial: () => [check('Show the strip', 'dial'), pick('Drawn as', 'dialStyle', ['Ruler', 'Ladder', 'Dots']), check('Show the number', 'counter'), check('Show my touch in recordings', 'finger'), colours('Colour', 'dialColour', COLOURS, null, true), group('Size and position', slide('Length', 'dialLen', 24, 84), slide('Across', 'dialX', 6, 97), slide('Height', 'dialY', 20, 80)), reset('Undo strip', resetKeys('dial', 'dialStyle', 'counter', 'finger', 'dialColour', 'dialLen', 'dialX', 'dialY'))],
+  Sound: () => [check('Play sounds, and keep them in the video', 'sound', wakeAudio), group('Loudness', slide('Ticks', 'clicks', 0, 100), slide('Rustle', 'paperVol', 0, 100)), reset('Undo sound', resetKeys('sound', 'clicks', 'paperVol'))],
+  Output: () => [docket(), pick('Made for', 'output', Object.keys(SIZES), sizeStage, S, n => outline(1 / SIZES[n])), pick('Sharpness', 'quality', Object.keys(QUALITY)), pick('Smoothness', 'fps', ['60 fps', '30 fps']), group(slide('Movement blur', 'blur', 0, 100)), check('Preview where Instagram’s buttons sit', 'safe', () => { $('safe').hidden = !S.safe; }), note('1080p is plenty for Instagram. 30 fps finishes sooner on older phones.'),
     reset('Start fresh', () => { Object.assign(S, clone(DEFAULTS)); filmScope = 'all'; photos.forEach(x => { x.film = null; }); redo(); sizeStage(); $('safe').hidden = true; setMode('deck'); })],
 };
-// Each tab holds one or more parts. Tabs with several show them as fold-out sections.
+// Each tool holds one or more parts. Tools with several show a switch at the top.
 const TABS = {
-  Moves: [['Moves', 'Auto']], Pictures: [['Pictures', 'Photos']], Clip: [['Clip', 'Clip']], Look: [['Print paper', 'Frame'], ['Colour and film', 'Film']],
-  Words: [['On the prints', 'Caption'], ['Headline', 'Text']], Scene: [['Arrangement', 'Layout'], ['Background', 'Backdrop'], ['Counter strip', 'Dial']], Feel: [['Movement and shine', 'Motion'], ['Sound', 'Sound']], Save: [['Video', 'Output']],
+  Moves: [['Moves', 'Auto']], Pictures: [['Pictures', 'Photos']], Clip: [['Clip', 'Clip']], Arrange: [['Arrange', 'Layout']], Motion: [['Movement', 'Motion'], ['Sound', 'Sound']], Look: [['Print paper', 'Frame'], ['Colour and film', 'Film']],
+  Words: [['On the prints', 'Caption'], ['Headline', 'Text']], Backdrop: [['Background', 'Backdrop'], ['Counter strip', 'Dial']], Export: [['Export', 'Output']],
 };
-const open = { Look: 'Frame', Words: 'Caption', Scene: 'Layout', Feel: 'Motion' };
+const ICONS = {
+  Moves: '<rect x="3" y="8" width="11" height="13" rx="1"/><path d="M10 4.500c5-2 10 1 10.500 7M20.500 11.500l2-2.500M20.500 11.500l-3-1.500"/>', Pictures: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 16l5-5 5 5 3-3 5 4"/><circle cx="15.500" cy="8.500" r="1.500"/>', Clip: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M10 8.500v7l5.500-3.500z"/>',
+  Arrange: '<rect x="3" y="9" width="10" height="12" rx="1"/><path d="M7 9V6h10v12h-4M11 6V3h10v12h-4"/>', Motion: '<path d="M2 8c3-4 6-4 9 0s6 4 11 0M2 16c3-4 6-4 9 0s6 4 11 0"/>', Look: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 6h10v9H7z"/>',
+  Words: '<path d="M4 7V4h16v3M12 4v16M8.500 20h7"/>', Backdrop: '<path d="M3 3h18v18H3zM3 12L12 3M3 21L21 3M12 21l9-9"/>', Export: '<path d="M12 3v12M7 10.500l5 5 5-5M4 20h16"/>',
+};
+const svg = (inside, box = '0 0 24 24') => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" aria-hidden="true">${inside}</svg>`; return t.content.firstChild; }; // only ever given drawings written in this file
+const open = { Motion: 'Motion', Look: 'Frame', Words: 'Caption', Backdrop: 'Backdrop' };
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 759px)');
+const panelShown = () => !narrow.matches || document.body.classList.contains('sheet');
+function sheet(on) { document.body.classList.toggle('sheet', on); }
 function contents(name) {
   if (TABS[name].length === 1) return PARTS[TABS[name][0][1]]();
-  return TABS[name].flatMap(([title, part]) => {
-    const on = open[name] === part, head = el('button', { className: 'fold', textContent: title, onclick: () => { open[name] = on ? '' : part; renderPanel(); [...$('panel').querySelectorAll('.fold')].find(b => b.textContent === title).focus(); } });
-    head.setAttribute('aria-expanded', on);
-    return [head, on && el('div', { className: 'part' }, ...PARTS[part]().filter(Boolean))];
-  });
+  return [el('div', { className: 'switch' }, ...TABS[name].map(([title, part]) => button(title, () => { open[name] = part; $('panel').scrollTop = 0; renderPanel(); }, open[name] === part))), ...PARTS[open[name]]()];
 }
 let tab = 'Moves';
 const tabNames = () => Object.keys(TABS).filter(t => t !== (S.mode === 'clip' ? 'Pictures' : 'Clip'));
 function renderPanel() {
   if (!tabNames().includes(tab)) tab = tabNames()[0];
-  const same = $('panel').dataset.tab === tab, top = $('panel').scrollTop;
-  $('panel').replaceChildren(...contents(tab).filter(Boolean)); $('panel').dataset.tab = tab; $('panel').scrollTop = same ? top : 0; $('panel').setAttribute('aria-label', tab);
+  const panel = $('panel'), same = panel.dataset.tab === tab, top = panel.scrollTop, fields = () => [...panel.querySelectorAll('button,input,textarea')], held = fields().indexOf(document.activeElement);
+  for (const l of Proofs.live) if (!l.home) Proofs.live.delete(l);
+  const done = button('Done', () => { sheet(false); $('tabs').querySelector('[aria-selected=true]').focus(); }, undefined, 'done');
+  panel.replaceChildren(el('div', { className: 'head' }, el('h2', { textContent: tab }), done), ...contents(tab).filter(Boolean)); panel.dataset.tab = tab; panel.scrollTop = same ? top : 0; panel.setAttribute('aria-label', tab);
+  if (same && held >= 0) fields()[held]?.focus({ preventScroll: true }); // keep the keyboard where it was
   const nav = $('tabs').scrollLeft, focus = document.activeElement?.parentElement === $('tabs');
-  $('tabs').replaceChildren(...tabNames().map(n => { const b = el('button', { textContent: n, tabIndex: n === tab ? 0 : -1, onclick: () => { tab = n; renderPanel(); } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === tab); return b; }));
+  $('tabs').replaceChildren(...tabNames().map(n => { const b = el('button', { tabIndex: n === tab ? 0 : -1, onclick: () => { sheet(!(n === tab && document.body.classList.contains('sheet'))); tab = n; renderPanel(); } }, svg(ICONS[n]), el('span', { textContent: n })); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === tab); return b; }));
   $('tabs').scrollLeft = nav; if (focus) $('tabs').querySelector('[aria-selected=true]').focus();
+  renderStrip();
 }
-$('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabNames(); tab = n[mod(n.indexOf(tab) + d, n.length)]; renderPanel(); } });
+$('tabs').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const n = tabNames(); tab = n[mod(n.indexOf(tab) + d, n.length)]; renderPanel(); } });
+
+/* ---------- the film strip: every print, with the current one marked ---------- */
+let stripOf = [], stripHeld = -1e4; // held: when someone last touched the strip, so it doesn't slide away under a finger
+for (const type of ['pointerdown', 'pointermove', 'wheel', 'touchmove']) $('negs').addEventListener(type, () => { stripHeld = performance.now(); }, { passive: true });
+function renderStrip() {
+  const l = list(), clip = S.mode === 'clip', negs = $('negs');
+  if (l.length !== stripOf.length || l.some((s, i) => s !== stripOf[i]) || negs.dataset.kind !== S.mode + samples + clipSample) {
+    stripOf = [...l]; negs.dataset.kind = S.mode + samples + clipSample;
+    const add = button('', () => $(clip ? 'clip' : 'photos').click(), undefined, 'add'); add.append(svg('<path d="M12 4v16M4 12h16"/>'), el('span', { textContent: clip ? (clipSample ? 'Choose a clip' : 'Swap clip') : samples ? 'Your photos' : 'Add more' }));
+    negs.replaceChildren(add, ...l.map((s, i) => { s.neg ||= mini(s); const b = button('', () => { if (!clip) sel = i; goTo(i); if (!clip) renderPanel(); }); b.append(s.neg, el('i', { textContent: i + 1 })); b.setAttribute('aria-label', `Go to print ${i + 1}`); return b; }));
+  }
+  markStrip();
+}
+function markStrip() {
+  const negs = $('negs'), now = negs.children[mod(sim.cur, list().length || 1) + 1]; if (!now || now.ariaCurrent === 'true') return;
+  negs.querySelector('[aria-current]')?.removeAttribute('aria-current'); now.setAttribute('aria-current', 'true');
+  if (performance.now() - stripHeld > 1500) { negs.scrollTop = now.offsetTop - (negs.clientHeight - now.offsetHeight) / 2; negs.scrollLeft = now.offsetLeft - (negs.clientWidth - now.offsetWidth) / 2; }
+}
 
 function sizeStage() { $('stage').style.setProperty('--ar', 1 / SIZES[S.output]); document.querySelector('main').style.setProperty('--ar', 1 / SIZES[S.output]); }
 function setMode(m) {
   const other = m === 'clip' ? photos : frames; if ((m === 'clip') !== (S.mode === 'clip')) free(other);
-  S.mode = m; save(); clearTake(); if (m === 'clip' && !frames.length) cutClip();
+  if (S.mode !== m) shutter();
+  S.mode = m; document.body.dataset.mode = m; save(); clearTake(); if (m === 'clip' && !frames.length) cutClip();
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === m);
   $('hint').textContent = m === 'wheel' ? 'Slide sideways' : 'Pull down'; view.setAttribute('aria-valuemax', list().length || 1); restart(); renderPanel();
 }
-for (const [m, n] of [['deck', 'Pile'], ['wheel', 'Fan'], ['clip', 'Clip']]) { const b = button(n, () => { if (!exporting) setMode(m); }); b.dataset.mode = m; $('modes').append(b); }
+// A blink of the shutter when the format changes
+function shutter() { if (calm.matches) return; $('stage').classList.remove('blink'); void $('stage').offsetWidth; $('stage').classList.add('blink'); }
+const FORMATS = {
+  deck: { icon: '<rect x="3" y="9" width="11" height="12" rx="1"/><path d="M7 9V6h11v12h-4M11 6V3h10v12h-3"/>', about: 'A stack you throw through, one print at a time.', view: { size: 42, x: -4, y: -14 } },
+  wheel: { icon: '<rect x="8" y="3" width="8" height="10" rx="1"/><path d="M2 20l3-9 3 1M22 20l-3-9-3 1M8 20v-4M12 20v-4M16 20v-4"/>', about: 'A wheel of prints. Spin it and one jumps out.', view: { size: 38, wheelY: -16, printY: -28 } },
+  clip: { icon: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M10 8.500v7l5.500-3.500z"/>', about: 'A few seconds of video, cut into a paper flipbook.', view: { size: 42, x: -4, y: -14, speed: 9 } },
+};
+for (const [m, n] of [['deck', 'Pile'], ['wheel', 'Fan'], ['clip', 'Clip']]) { const b = button(n, () => { if (!exporting) setMode(m); }); b.dataset.mode = m; b.prepend(svg(FORMATS[m].icon)); $('modes').append(b); }
 $('play').onclick = () => { wakeAudio(); setPlaying(!playing); };
 $('rec').onclick = () => { wakeAudio(); toggleRecord(); };
 $('export').onclick = startExport;
 $('take').lastElementChild.onclick = () => { clearTake(); renderPanel(); };
-$('full').onclick = () => { const on = document.body.classList.toggle('full'); $('full').textContent = on ? 'Show controls' : 'Hide controls'; $('full').setAttribute('aria-pressed', on); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('full')) $('full').click(); });
+$('full').onclick = () => { const on = document.body.classList.toggle('full'); $('full').lastElementChild.textContent = on ? 'Show controls' : 'Hide controls'; $('full').setAttribute('aria-pressed', on); };
+addEventListener('keydown', e => { if (e.key !== 'Escape' || $('out').open) return; if (document.body.classList.contains('full')) $('full').click(); else sheet(false); });
+
+/* ---------- front page ---------- */
+let homeSet = {}, homeClip = null;
+function openHome() {
+  if (exporting) return; if (recording) toggleRecord(); setPlaying(false); $('home').hidden = false; $('app').inert = true; $('home').scrollTop = 0;
+  homeClip ||= Array.from({ length: 12 }, (_, i) => shot(paintScene('sea', 0, i / 12)));
+  $('formats').replaceChildren(...Object.entries(FORMATS).map(([mode, f]) => {
+    const from = mode === 'clip' ? homeClip : photos.slice(0, 10), key = mode + from.map(lookKey).join(), c = { ...DEFAULTS[mode], ...f.view }, back = FIELDS[mode], name = [...$('modes').children].find(b => b.dataset.mode === mode).textContent;
+    const canvas = Proofs.picture('home/' + mode, key, 520, 520, to => {
+      Proofs.drop(homeSet[mode] || []); const l = homeSet[mode] = Proofs.develop(from, { mode }, 320), first = Proofs.start(c, mode, l.length);
+      Proofs.motion(to, l, first.sim, c, mode, back);
+    });
+    if (!calm.matches) Proofs.live.add({ home: true, canvas, c, mode, back, shots: () => homeSet[mode], wait: 0 });
+    const b = button('', () => { setMode(mode); closeHome(); }); b.append(canvas, el('span', { textContent: name }), el('small', { textContent: f.about })); return b;
+  }));
+}
+function closeHome() {
+  if ($('home').hidden) return;
+  $('home').hidden = true; $('app').inert = false; for (const l of Proofs.live) if (l.home) Proofs.live.delete(l);
+  try { localStorage.setItem('jellyroll-seen', '1'); } catch {}
+  wakeAudio(); if (!calm.matches) { setPlaying(true); $('hint').classList.remove('gone'); }
+}
+$('brand').onclick = () => { openHome(); $('homeAdd').focus({ preventScroll: true }); };
+$('homeAdd').onclick = () => $('photos').click();
+$('homePlay').onclick = () => { closeHome(); view.focus({ preventScroll: true }); };
+
 
 function loadSamples() {
   samples = true; free(photos);
   photos = [['sea', 0, '3 january'], ['city', 1, 'late again'], ['blooms', 2, 'mum’s garden'], ['peaks', 3, 'day two'], ['dunes', 4, '19 may'], ['sea', 1, 'one more swim'], ['night', 5, 'worth the cold'], ['blooms', 7, 'for you'], ['peaks', 8, 'the long way'], ['city', 9, 'home']].map(([k, s, t], i) => shot(paintScene(k, s, .25 + .08 * i), t));
 }
 loadSamples(); sizeStage(); $('safe').hidden = !S.safe; setMode(S.mode);
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { setPlaying(true); $('hint').classList.remove('gone'); }
+let seen = false; try { seen = !!localStorage.getItem('jellyroll-seen'); } catch {}
+if (!seen) openHome();
+else if (!calm.matches) { setPlaying(true); $('hint').classList.remove('gone'); }
 requestAnimationFrame(loop);
-Promise.all([...HANDS.map(h => `40px "${h}"`), ...Object.values(FONTS).map(f => f.replace('1px', '40px')), '600 40px Figtree'].map(f => document.fonts.load(f))).then(() => { redo(); wordKey = dialKey = ''; }).catch(() => {});
+Promise.all([...HANDS.map(h => `40px "${h}"`), ...Object.values(FONTS).map(f => f.replace('1px', '40px')), '600 40px Figtree'].map(f => document.fonts.load(f))).then(() => { redo(); wordKey = dialKey = ''; inked++; renderPanel(); if (!$('home').hidden) openHome(); }).catch(() => {});

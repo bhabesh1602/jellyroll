@@ -4,22 +4,55 @@
 <meta charset="utf-8">
 <title>Jellyroll</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Turn photos or a short clip into glossy paper prints you can throw around, then save it as a video. No sign-up.">
-<meta name="theme-color" content="#eceaf0">
+<meta name="description" content="Turn photos or a short clip into paper prints that flip, fan and fly, then save it as a video. Free, no sign-up.">
+<meta name="theme-color" content="#f0593a">
 <meta property="og:title" content="Jellyroll">
-<meta property="og:description" content="Turn photos or a short clip into glossy paper prints you can throw around, then save it as a video.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 26c0-14 4-20 12-20s12 6 12 20c0 3-24 3-24 0z' fill='%23d5124a'/%3E%3Cpath d='M9 19c0-5 2-8 5-9' stroke='%23fff' stroke-width='2.500' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:description" content="A little nostalgia. A lot of imagination. Turn photos or a short clip into paper prints that flip, fan and fly.">
+<meta property="og:image" content="https://bhabesh1602.github.io/jellyroll/brand/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="brand/icon-180.png">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Interface: Dela Gothic One and Instrument Sans. The rest are the pens and lettering people can put in their videos. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bagel+Fat+One&family=Caveat&family=Covered+By+Your+Grace&family=DM+Serif+Display:ital@0;1&family=Figtree:wght@300;400;600;700&family=Gochi+Hand&family=Homemade+Apple&family=Nothing+You+Could+Do&family=Permanent+Marker&family=Reenie+Beanie&family=Rock+Salt&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
-<body>
+<body data-mode="deck">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wordmark" viewBox="0 -86 399 112" fill="currentColor"><path d="M10.5 -71.7Q10.5 -76.6 13.6 -79.8Q16.6 -83 22.9 -83Q28.9 -83 32.1 -79.8Q35.3 -76.5 35.3 -71.7Q35.3 -66.7 32.2 -63.6Q29.1 -60.5 22.9 -60.5Q16.6 -60.5 13.6 -63.6Q10.5 -66.7 10.5 -71.7ZM35.2 -54.6Q34.6 -44.6 34.6 -31.4L34.7 -18.4Q34.8 -14.4 34.8 -6.5Q34.8 9 27.9 15.6Q21 22.2 7.7 22.2Q4.6 22.2 1.3 21.9V18.8Q1.3 12.8 0 7.1L1.9 7.2Q6.9 7.2 9.4 4.8Q11.8 2.5 11.9 -3Q12.1 -12 12.1 -17.3Q12.1 -36.6 11.2 -54.6ZM92.4 -25H59.8Q60.6 -20.6 63.8 -17.9Q66.9 -15.1 72.7 -15.1Q76.9 -15.1 80.6 -16.8Q84.3 -18.4 86.5 -21.4Q93.2 -18.1 104.3 -14.3Q101.2 -7.3 93.1 -3.2Q84.9 1 71.8 1Q54.8 1 46.6 -6.9Q38.5 -14.7 38.5 -27.5Q38.5 -40 46.6 -47.8Q54.7 -55.6 71.8 -55.6Q82 -55.6 89.5 -52.2Q97 -48.8 101 -42.8Q105 -36.7 105 -28.9Q105 -26.3 104.8 -25ZM60.5 -33.4H84.1Q82.9 -36.6 80.2 -38.5Q77.5 -40.5 73.2 -40.5Q68.2 -40.5 65 -38.6Q61.8 -36.7 60.5 -33.4ZM131.6 -21.6Q131.6 -6.7 131.8 0H108.2L108.3 -11.3Q108.5 -29.9 108.5 -40Q108.5 -49.6 108.3 -67.2L108.2 -78H131.8Q131.6 -63.8 131.6 -54.8Q131.6 -44.8 131.7 -40Q131.6 -34 131.6 -21.6ZM158.4 -21.6Q158.4 -6.7 158.6 0H135L135.1 -11.3Q135.3 -29.9 135.3 -40Q135.3 -49.6 135.1 -67.2L135 -78H158.6Q158.4 -63.8 158.4 -54.8Q158.4 -44.8 158.5 -40Q158.4 -34 158.4 -21.6ZM231.6 -54.6 229.3 -48.8Q219.8 -23.5 209.4 0Q204 12 193.8 19.2Q183.6 26.5 168.2 26.2Q166.3 17.9 165.1 13.2Q163.8 8.6 161.8 3.9Q167.3 5.2 172.1 5.2Q179.9 5.2 184.5 1.9Q180.9 -8.8 176 -21.1Q171.1 -33.4 161.8 -54.6H185.5Q186.7 -49.6 188.8 -43Q190.9 -36.4 193 -30.3Q193.6 -28.4 195 -24.6Q196.3 -20.7 197.1 -18.1L199.7 -26Q207.2 -47.7 208.6 -54.6ZM258 -39.8Q262.2 -54.9 278.9 -54.9Q281.8 -54.9 284.5 -54.5L281.3 -32.1Q274.1 -34.8 269.5 -34.8Q263.8 -34.8 261.1 -31.4Q258.4 -28 258.4 -22.3V-22.4L258.3 -15.8Q258.3 -8.7 258.7 0H234.8Q235.6 -14.4 235.6 -27.2Q235.6 -40 234.8 -54.6Q241.4 -54.3 244.9 -54.3Q248.6 -54.3 255 -54.6ZM370.3 -21.6Q370.3 -6.7 370.5 0H346.9L347 -11.3Q347.2 -29.9 347.2 -40Q347.2 -49.6 347 -67.2L346.9 -78H370.5Q370.3 -63.8 370.3 -54.8Q370.3 -44.8 370.4 -40Q370.3 -34 370.3 -21.6ZM397.1 -21.6Q397.1 -6.7 397.3 0H373.7L373.8 -11.3Q374 -29.9 374 -40Q374 -49.6 373.8 -67.2L373.7 -78H397.3Q397.1 -63.8 397.1 -54.8Q397.1 -44.8 397.2 -40Q397.1 -34 397.1 -21.6Z"/><path d="M347.5 -4.8L315.2 -4.8 312.2 -5.2 309.3 -6.0 306.5 -7.1 303.9 -8.6 301.5 -10.2 299.3 -12.2 297.4 -14.3 295.8 -16.7 294.5 -19.2 293.5 -21.7 292.8 -24.4 292.5 -27.1 292.4 -29.8 292.7 -32.4 293.3 -35.0 294.1 -37.4 295.3 -39.7 296.6 -41.8 298.2 -43.7 300.0 -45.4 301.9 -46.9 304.0 -48.1 306.2 -49.1 308.4 -49.7 310.7 -50.1 313.0 -50.3 315.2 -50.1 317.4 -49.7 319.5 -49.1 321.4 -48.2 323.2 -47.1 324.9 -45.9 326.4 -44.4 327.7 -42.8 328.7 -41.2 329.6 -39.4 330.2 -37.6 330.6 -35.7 330.7 -33.8 330.7 -32.0 330.4 -30.2 329.9 -28.5 329.3 -26.9 328.4 -25.4 327.5 -24.0 326.3 -22.8 325.1 -21.8 323.8 -20.9 322.4 -20.2 320.9 -19.7 319.5 -19.3 318.0 -19.2 316.6 -19.2 315.2 -19.4 313.9 -19.7 312.6 -20.2 311.5 -20.8 310.4 -21.6 309.5 -22.4 308.7 -23.4 308.0 -24.3 307.5 -25.4 307.1 -26.4 306.9 -27.5 306.8 -28.6 306.8 -29.6 307.0 -30.6 307.3 -31.6 307.6 -32.4 308.1 -33.2 308.6 -33.9 309.2 -34.5 309.9 -35.0 310.6 -35.4 311.3 -35.7 312.0 -35.9 312.7 -36.0 313.4 -36.0 314.0 -35.9 314.6 -35.8" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="10.8"/></symbol>
+  <symbol id="mark" viewBox="5 5 59 53"><path d="M71.0 52.5L31.0 52.5 28.6 52.1 26.3 51.5 24.0 50.6 22.0 49.5 20.1 48.1 18.4 46.5 16.9 44.8 15.6 43.0 14.6 41.0 13.8 38.9 13.3 36.8 13.0 34.7 13.0 32.6 13.2 30.5 13.7 28.4 14.3 26.5 15.2 24.7 16.3 23.0 17.6 21.5 19.0 20.2 20.6 19.0 22.2 18.1 23.9 17.4 25.7 16.9 27.5 16.6 29.2 16.5 31.0 16.6 32.7 16.9 34.3 17.4 35.9 18.1 37.3 19.0 38.6 20.0 39.7 21.1 40.7 22.4 41.5 23.7 42.1 25.1 42.6 26.5 42.9 27.9 43.0 29.4 42.9 30.8 42.7 32.2 42.3 33.5 41.8 34.7 41.2 35.9 40.4 36.9 39.5 37.8 38.6 38.6 37.5 39.3 36.5 39.8 35.4 40.2 34.2 40.4 33.1 40.5 32.0 40.5 31.0 40.3 30.0 40.0 29.1 39.6 28.2 39.1 27.5 38.6 26.8 37.9 26.2 37.2 25.7 36.5 25.4 35.7 25.1 34.9 25.0 34.1 25.0 33.3 25.0 32.6 25.1 31.8 25.4 31.2 25.7 30.6 26.0 30.0 26.4 29.5 26.9 29.1 27.4 28.8 27.9 28.6 28.4 28.4 28.9 28.3" fill="none" stroke="currentColor" stroke-width="9"/></symbol>
+</svg>
+
+<section id="home" aria-labelledby="homeName" hidden>
+  <div class="intro">
+    <h1 id="homeName" translate="no"><svg role="img" aria-label="Jellyroll"><use href="#wordmark"/></svg></h1>
+    <div class="pitch">
+      <p class="line">A little nostalgia. A lot of imagination.</p>
+      <p>Turn your photos, or a few seconds of video, into paper prints that flip, fan and fly. Then save it as a video to share.</p>
+      <div class="actions">
+        <button id="homeAdd" class="ink">Add your photos</button>
+        <button id="homePlay" class="line-button">Play with the samples</button>
+      </div>
+      <p class="small">Free, no sign-up. Your pictures never leave this device.</p>
+    </div>
+  </div>
+  <div class="reel">
+    <div class="sprockets" aria-hidden="true"></div>
+    <div id="formats" role="group" aria-label="Start with a format"></div>
+    <div class="sprockets" aria-hidden="true"></div>
+  </div>
+  <p class="soon"><span>Still in the darkroom, not ready yet: photo booth strips, film rolls and depth loops.</span> <a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener" translate="no">Made by @jellyfees</a></p>
+</section>
+
+<div id="app">
 <header>
-  <h1 translate="no">Jellyroll</h1>
-  <div id="modes" role="group" aria-label="Layout"></div>
+  <button id="brand" aria-label="Jellyroll, back to the front page" translate="no"><svg class="full-name" aria-hidden="true"><use href="#wordmark"/></svg><svg class="short-name" aria-hidden="true"><use href="#mark"/></svg></button>
+  <div id="modes" role="group" aria-label="Format"></div>
   <a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener" translate="no">@jellyfees</a>
 </header>
+<aside id="strip" aria-label="Your prints"><div class="sprockets" aria-hidden="true"></div><div id="negs"></div><div class="sprockets" aria-hidden="true"></div></aside>
 <main>
   <div id="stage">
     <canvas id="view" tabindex="0" role="slider" aria-label="Roll through prints" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"></canvas>
@@ -28,25 +61,29 @@
     <p id="hint"></p>
     <p id="clock" role="status" hidden></p>
   </div>
-  <button id="full" aria-pressed="false">Hide controls</button>
+  <button id="full" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Hide controls</span></button>
 </main>
-<div id="controls">
+<div id="deckbar">
+  <div id="take" hidden><span></span><button class="text">Delete take</button></div>
   <div id="transport" role="group" aria-label="Playback">
     <button id="play" aria-pressed="false">Play</button>
     <button id="rec" aria-pressed="false">Record my drag</button>
     <button id="export" class="main">Make video</button>
   </div>
-  <div id="take" hidden><span></span><button class="text">Delete take</button></div>
-  <nav id="tabs" role="tablist" aria-label="Settings"></nav>
-  <section id="panel" role="tabpanel"></section>
 </div>
+<nav id="tabs" role="tablist" aria-label="Tools"></nav>
+<section id="panel" role="tabpanel"></section>
+</div>
+
 <input id="photos" type="file" accept="image/*,.heic,.heif" multiple hidden>
 <input id="clip" type="file" accept="video/*" hidden>
 <input id="backfile" type="file" accept="image/*" hidden>
+<div id="drop" aria-hidden="true"><p>Drop them here</p><span>Photos become prints. A video becomes a flipbook.</span></div>
 <p id="toast" role="status" aria-live="polite"></p>
 <dialog id="out" aria-labelledby="outTitle">
-  <h2 id="outTitle">Making your video</h2>
+  <h2 id="outTitle">Developing your video</h2>
   <div id="working">
+    <canvas id="proof" width="270" height="480" aria-hidden="true"></canvas>
     <p id="stageNote"></p>
     <progress max="1" value="0" aria-label="Video progress"></progress>
     <button id="cancel">Cancel</button>
@@ -61,6 +98,6 @@
     <button id="close" class="text">Back to editing</button>
   </div>
 </dialog>
-<script src="gl.js?v=2"></script><script src="motion.js?v=2"></script><script src="media.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="gl.js?v=3"></script><script src="motion.js?v=3"></script><script src="media.js?v=3"></script><script src="proofs.js?v=3"></script><script src="app.js?v=3"></script>
 </body>
 </html>
