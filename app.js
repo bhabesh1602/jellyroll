@@ -12,12 +12,12 @@ const FILM_KEYS = ['strength', 'exposure', 'contrast', 'colour', 'warmth', 'tint
 const film = (...v) => Object.fromEntries(FILM_KEYS.map((k, i) => [k, v[i]]));
 const FILMS = {
   'As shot': film(100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-  Summer: film(100, 8, 6, 6, 26, -4, 22, 10, 30, 30, 34, 34, 14),
-  Fridge: film(100, 4, -8, -14, -16, -10, 34, 0, 28, 38, 22, 38, 20),
-  Disco: film(100, 6, 26, 16, 4, 10, 6, 62, 58, 14, 26, 32, 4),
-  Attic: film(100, 6, -18, -34, 40, 6, 52, 0, 40, 48, 26, 52, 66),
-  Dream: film(100, 16, -14, -6, 10, 16, 30, 6, 12, 58, 78, 26, 10),
-  Slate: film(100, 2, 22, -100, 0, 0, 16, 8, 46, 24, 18, 56, 6),
+  Summer: film(100, 12, 8, 6, 14, -3, 30, 6, 18, 30, 24, 12, 8),
+  Fridge: film(100, 4, -8, -14, -16, -10, 34, 0, 28, 38, 22, 14, 20),
+  Disco: film(100, 6, 26, 16, 4, 10, 6, 62, 58, 14, 26, 14, 4),
+  Attic: film(100, 6, -18, -34, 40, 6, 52, 0, 40, 48, 26, 22, 66),
+  Dream: film(100, 16, -14, -6, 10, 16, 30, 6, 12, 58, 78, 10, 10),
+  Slate: film(100, 2, 22, -100, 0, 0, 16, 8, 46, 24, 18, 26, 6),
 };
 const SHAPES = { // print height per width, picture box [left, top, right, bottom]
   Square: { h: 1.215, pic: [.056, .066, .944, .800] }, Mini: { h: 1.59, pic: [.074, .070, .926, .800] },
@@ -25,7 +25,7 @@ const SHAPES = { // print height per width, picture box [left, top, right, botto
 };
 const frame = (paper, texture, dust, yellow, wear, torn, corners) => ({ paper, texture, dust, yellow, wear, torn, corners });
 const FRAMES = {
-  Fresh: frame('#f7f5ef', 45, 4, 0, 0, 0, 22), Album: frame('#f3f0e7', 80, 26, 14, 14, 0, 22), Shoebox: frame('#eee6d2', 95, 60, 62, 48, 4, 26),
+  Fresh: frame('#f8f7f4', 16, 0, 0, 0, 0, 14), Album: frame('#f4f2ec', 26, 5, 6, 3, 0, 14), Shoebox: frame('#f0eadb', 50, 40, 52, 34, 2, 18),
   Wallet: frame('#efebe0', 100, 80, 34, 92, 8, 34), Ripped: frame('#f3efe5', 100, 34, 18, 30, 78, 8),
   Ink: frame('#1a191c', 60, 34, 0, 26, 0, 22), Jelly: frame('#e96a8c', 50, 12, 0, 6, 0, 30), Mint: frame('#bfe3d2', 50, 12, 0, 6, 0, 30),
 };
@@ -65,6 +65,9 @@ const S = clone(DEFAULTS);
 try {
   const old = JSON.parse(localStorage.getItem('jellyroll2')) || {};
   for (const k in DEFAULTS) if (typeof old[k] === typeof DEFAULTS[k] && old[k] !== null) S[k] = typeof DEFAULTS[k] === 'object' ? { ...DEFAULTS[k], ...old[k] } : old[k];
+  // a look or paper picked by name follows that name, so improvements to it reach people who picked it before
+  if (FILMS[S.filmName]) S.film = { ...FILMS[S.filmName], strength: S.film.strength };
+  if (FRAMES[S.frameName]) Object.assign(S, FRAMES[S.frameName]);
 } catch {}
 let saveTimer;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem('jellyroll2', JSON.stringify(S)); } catch {} }, 300); };
@@ -177,7 +180,7 @@ function sceneOf(sim, width) {
   const prints = sim.poses(c, { mode: S.mode, n, ratio: shape.h });
   for (const q of prints) { const s = l[mod(q.k, n)]; if (s.stale || (width && s.width !== width)) develop(s, width || s.width); q.tex = s.tex; q.seed = s.seed; }
   const wd = words(), front = S.layer === 'In front';
-  return { back: backTex, under: wd && !front ? [wd] : [], over: wd && front ? [wd] : [], prints, cam: mix(22, 3.2, Math.sqrt(c.persp / 100)), half: [.9, .9 * SIZES[S.output]], size: [w, w * shape.h], rect: shape.pic, paper: rgb(S.paper), thick: w * c.thick / 100 * .030, shadow: c.shadow / 100, gloss: c.gloss / 100 * 1.25 };
+  return { back: backTex, under: wd && !front ? [wd] : [], over: wd && front ? [wd] : [], prints, cam: mix(22, 3.2, Math.sqrt(c.persp / 100)), half: [.9, .9 * SIZES[S.output]], size: [w, w * shape.h], rect: shape.pic, paper: rgb(S.paper), thick: w * c.thick / 100 * .020, shadow: c.shadow / 100, gloss: c.gloss / 100 * 1.25 };
 }
 const info = () => ({ mode: S.mode, n: list().length });
 

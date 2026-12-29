@@ -22,7 +22,7 @@ const Proofs = {
     const lab = this.lab, ratio = canvas.height / canvas.width, shape = SHAPES[S.shape], w = c.size / 100 * 1.8;
     lab.resize(canvas.width, canvas.height);
     if (this.backColour !== back) { const b = canvasOf(2, 2), g = b.getContext('2d'); g.fillStyle = back; g.fillRect(0, 0, 2, 2); this.back = lab.texture(b, this.back); this.backColour = back; }
-    lab.frame([{ back: this.back, under: [], over: [], prints, cam: mix(22, 3.2, Math.sqrt(c.persp / 100)), half: [.9, .9 * ratio], size: [w, w * shape.h], rect: shape.pic, paper: rgb(S.paper), thick: w * c.thick / 100 * .030, shadow: c.shadow / 100, gloss: c.gloss / 100 * 1.25 }]);
+    lab.frame([{ back: this.back, under: [], over: [], prints, cam: mix(22, 3.2, Math.sqrt(c.persp / 100)), half: [.9, .9 * ratio], size: [w, w * shape.h], rect: shape.pic, paper: rgb(S.paper), thick: w * c.thick / 100 * .020, shadow: c.shadow / 100, gloss: c.gloss / 100 * 1.25 }]);
     canvas.getContext('2d').drawImage(lab.canvas, 0, 0);
   },
   // One frame of a layout in motion

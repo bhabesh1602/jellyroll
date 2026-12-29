@@ -45,7 +45,7 @@ vec3 film(vec2 pv){
   c *= vec3(1. + uF[4] * .22, 1. + uF[4] * .03, 1. - uF[4] * .26);
   c *= vec3(1. + uF[5] * .10, 1. - uF[5] * .14, 1. + uF[5] * .10);
   c = max(c, 0.); c = c / (1. + max(c - .75, 0.) * .55);         // soft shoulder, like film
-  c = mix(c, c * .78 + vec3(.15, .135, .14), uF[6]);
+  c = mix(c, c * vec3(.80, .775, .725) + vec3(.120, .140, .145), uF[6]); // instant film: creamy whites, cool lifted blacks
   c *= 1. - uF[8] * smoothstep(.12, .62, r2) * 1.1;
   float blot = fbm(pv * 3.2 + uSeed), edge = min(min(pv.x, 1. - pv.x), min(pv.y, 1. - pv.y));
   float ch = uF[12];
@@ -53,7 +53,7 @@ vec3 film(vec2 pv){
   c += ch * (blot - .5) * vec3(.22, .10, -.12);
   c = mix(c, vec3(.96, .90, .74), ch * smoothstep(.86, 1., pv.y + (fbm(vec2(pv.x * 7., uSeed)) - .5) * .22) * .8);
   float lum = dot(c, vec3(.33));
-  float n = (hash(gl_FragCoord.xy + uSeed * 91.) - .5) * .55 + (vnoise(gl_FragCoord.xy * .55 + uSeed * 37.) - .5);
+  float n = (hash(gl_FragCoord.xy + uSeed * 91.) - .5) * .25 + (vnoise(gl_FragCoord.xy * .42 + uSeed * 37.) - .5);
   c += n * uF[11] * .20 * (1.15 - lum * .7);
   return mix(raw, clamp(c, 0., 1.), uF[0]);
 }
@@ -68,17 +68,23 @@ void main(){
   float mottle = fbm(p * 7. + uSeed * 3.) - .5;
   paper *= 1. + uP[0] * (fibre * .055 + mottle * .045);
   paper = mix(paper, paper * vec3(1., .91, .70), uP[2] * (.45 + .75 * fbm(p * 2.5 + uSeed) + .5 * (1. - smoothstep(0., .10, d))));
-  paper *= 1. - .10 * (1. - smoothstep(0., .012, d));           // rolled outer edge
+  paper *= 1. - .07 * (1. - smoothstep(0., .0035, d));          // clean die-cut edge
   vec2 pv = (v - uRect.xy) / (uRect.zw - uRect.xy);
   vec2 half2 = (uRect.zw - uRect.xy) * uSize * .5, mid = ((uRect.xy + uRect.zw) * .5 - .5) * uSize;
-  float w = box(p - mid, half2, .006);                          // < 0 inside the picture
-  paper *= 1. - .16 * exp(-max(w, 0.) * 170.);                  // pressed-in lip around the picture
-  paper *= 1. + .05 * exp(-pow((w - .012) * 260., 2.));
+  float w = box(p - mid, half2, .003);                          // < 0 inside the picture
+  vec2 in0 = p - mid + half2, in1 = mid + half2 - p;            // distance in from the top left and the bottom right of the opening
+  // The pod of chemistry sealed under the wide bottom border makes it swell very slightly
+  float t = (v.y - uRect.w) / (1. - uRect.w), pod = smoothstep(.06, .30, t) * smoothstep(1., .82, t);
+  paper *= 1. + .022 * pod * cos(3.1416 * t) - .028 * exp(-pow((t - .90) * 60., 2.));
+  // The white border is a thin sheet laid over the picture: its cut edge catches light at the bottom right
+  float lit = step(min(in1.x, in1.y), min(in0.x, in0.y));
+  paper *= 1. + mix(-.10, .05, lit) * exp(-max(w, 0.) * 620.);
   vec3 c = paper;
   if (w < .002) {
     vec3 f = film(clamp(pv, 0., 1.));
-    f *= 1. - .38 * exp(w * 190.);
-    c = mix(f, paper, smoothstep(-.0015, .0015, w));
+    f *= 1. - .50 * exp(-max(in0.y, 0.) * 210.) - .30 * exp(-max(in0.x, 0.) * 240.); // and it throws a thin shadow from the top left
+    f *= 1. - .16 * exp(w * 420.);
+    c = mix(f, paper, smoothstep(-.0009, .0009, w));
   }
   vec4 ink = texture(uInk, v);
   float bite = 1. - .22 * uP[0] * hash(gl_FragCoord.xy + 5.);
@@ -94,8 +100,8 @@ void main(){
   for (int k = 0; k < 2; k++) {
     vec2 g = p * (k == 0 ? 19. : 41.) + uSeed * 3.1, id = floor(g), f = fract(g) - .5;
     float h = hash(id + float(k) * 17.); vec2 off = (vec2(hash(id + 3.), hash(id + 9.)) - .5) * .7;
-    float s = 1. - smoothstep(.02, .05 + .05 * hash(id + 5.), length((f - off) * vec2(1., .6 + h)));
-    c = mix(c, h > .5 ? vec3(.98, .96, .92) : vec3(.22, .19, .17), s * step(1. - dust * .30, hash(id + 21.)) * .6);
+    float s = 1. - smoothstep(.01, .025 + .045 * hash(id + 5.), length((f - off) * vec2(1., .6 + h)));
+    c = mix(c, h > .25 ? vec3(.97, .96, .93) : vec3(.36, .33, .30), s * step(1. - dust * .22, hash(id + 21.)) * .5);
   }
   for (int i = 0; i < 6; i++) {
     float h = hash(vec2(float(i), uSeed)), ang = h * 6.3; vec2 n = vec2(cos(ang), sin(ang)), t = vec2(-n.y, n.x);
@@ -125,7 +131,7 @@ void main(){
 const PRINT_FS = `#version 300 es
 precision highp float; in vec2 v; in vec3 P, N; out vec4 o;
 uniform sampler2D uTex; uniform vec4 uRect; uniform vec2 uSize; uniform vec3 uPaper;
-uniform float uMode, uAlpha, uCam, uGloss, uSoft, uSeed;
+uniform float uMode, uEdge, uAlpha, uCam, uGloss, uSoft, uSeed;
 ${NOISE}
 void main(){
   if (uMode == 1.) {
@@ -137,7 +143,7 @@ void main(){
   vec4 t = texture(uTex, vec2(v.x, 1. - v.y));
   if (t.a < .004) discard;
   vec3 n = normalize(N), V = normalize(vec3(0., 0., uCam) - P), L = normalize(vec3(-.42, .62, .9));
-  if (uMode == 2.) { o = vec4(uPaper * (.62 + .2 * n.x), 1.) * t.a * uAlpha; return; }
+  if (uMode == 2.) { o = vec4(uPaper * (mix(.90, .56, uEdge) + .12 * n.x), 1.) * t.a * uAlpha; return; }
   vec3 c = t.rgb / t.a;
   float w = min(min(v.x - uRect.x, uRect.z - v.x), min(v.y - uRect.y, uRect.w - v.y));
   float pic = smoothstep(-.001, .002, w);
@@ -146,17 +152,19 @@ void main(){
     c = mix(uPaper * .86, vec3(.075, .075, .085), smoothstep(.025, .03, min(e.x, e.y))); pic = .35;
   }
   float flatL = L.z;
-  c *= clamp(1. + (dot(n, L) - flatL) * .62, .62, 1.25);
-  // Plastic film over the picture is never quite flat, so reflections ripple
-  vec2 rip = vec2(vnoise(v * 2.6 + uSeed), vnoise(v * 2.6 + uSeed + 31.)) - .5;
-  vec3 R = reflect(-V, normalize(n + vec3(rip * .026 * pic, 0.)));
-  float s = R.x * .74 - R.y * .67;
-  float band = exp(-pow((s - .115) / .040, 2.)) + .75 * exp(-pow((s - .215) / .016, 2.)) + .28 * exp(-pow((s - .03) / .18, 2.));
-  float win = smoothstep(.30, .36, -R.x) * smoothstep(.62, .56, -R.x) * smoothstep(.05, .11, R.y) * smoothstep(.55, .49, R.y);
-  float fres = .55 + 1.6 * pow(1. - max(dot(n, V), 0.), 2.);
-  float shine = (band * .82 + win * .9) * fres * uGloss;
-  c += vec3(1., .985, .96) * shine * mix(.16, .85, pic);
-  c = mix(c, vec3(.80, .86, .92), pic * uGloss * .55 * pow(1. - max(dot(n, V), 0.), 3.));
+  c *= clamp(1. + (dot(n, L) - flatL) * .50, .70, 1.16);
+  // The picture is under clear glossy film, which mirrors a window as the print tilts. The border is satin: it only glows
+  vec2 rip = vec2(vnoise(v * 2.2 + uSeed), vnoise(v * 2.2 + uSeed + 31.)) - .5;
+  vec3 R = reflect(-V, normalize(n + vec3(rip * .020 * pic, 0.)));
+  float s = R.x * .78 - R.y * .62, x = R.x * .62 + R.y * .78;
+  float pane = smoothstep(.155, .185, s) * smoothstep(.43, .39, s) * (1. - .6 * smoothstep(.010, .005, abs(s - .292)));   // a window with one bar
+  float strip = smoothstep(-.235, -.250, s) * smoothstep(-.345, -.325, s) * .55;                                           // its echo, for tilts the other way
+  float haze = exp(-pow((s - .30) / .26, 2.));
+  float fres = .75 + 1.8 * pow(1. - max(dot(n, V), 0.), 2.);
+  float mirror = ((pane * (.80 + .35 * x) + strip) * .48 + haze * .10) * fres * uGloss;
+  float satin = haze * .085 * uGloss;
+  c = 1. - (1. - c) * (1. - vec3(.97, .985, 1.) * clamp(mix(satin, mirror, pic), 0., .85)); // light adds over the picture without burning it out
+  c = mix(c, vec3(.80, .86, .92), pic * uGloss * .45 * pow(1. - max(dot(n, V), 0.), 3.));
   o = vec4(clamp(c, 0., 1.), 1.) * t.a * uAlpha;
 }`;
 
@@ -285,15 +293,17 @@ class Renderer {
       gl.uniformMatrix3fv(u.uRot, false, rotation(...k.rot));
       gl.uniform3fv(u.uBend, k.bend); gl.uniform1f(u.uBow, .035); gl.uniform1f(u.uSeed, k.seed);
       if (s.shadow > 0) {
-        const h = .02 + .10 * k.lift, soft = .03 + .15 * k.lift;
-        gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uSoft, soft); gl.uniform1f(u.uGrow, soft * 2); gl.uniform1f(u.uSink, 0);
-        gl.uniform1f(u.uAlpha, s.shadow * k.alpha * (.62 - .25 * k.lift));
-        gl.uniform3f(u.uPos, k.pos[0] + h * .8, k.pos[1] - h * 1.3, k.pos[2]); draw();
+        gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uSink, 0);
+        for (const [h, soft, dark] of [[.022 + .11 * k.lift, .055 + .15 * k.lift, .50 - .18 * k.lift], [.005 + .05 * k.lift, .011 + .07 * k.lift, .52 * (1 - k.lift)]]) {
+          if (dark <= 0) continue;
+          gl.uniform1f(u.uSoft, soft); gl.uniform1f(u.uGrow, soft * 2); gl.uniform1f(u.uAlpha, s.shadow * k.alpha * dark);
+          gl.uniform3f(u.uPos, k.pos[0] + h * .8, k.pos[1] - h * 1.3, k.pos[2]); draw();
+        }
       }
       gl.uniform1f(u.uGrow, 0); gl.uniform1f(u.uAlpha, k.alpha); gl.uniform3fv(u.uPos, k.pos);
       gl.uniform1f(u.uMode, 2);
-      const layers = Math.abs(k.rot[0]) + Math.abs(k.rot[1]) > .5 ? 3 : 1;
-      for (let i = layers; i > 0; i--) { gl.uniform1f(u.uSink, s.thick * i / layers); draw(); }
+      const layers = Math.abs(k.rot[0]) + Math.abs(k.rot[1]) > .3 ? 5 : 2;
+      for (let i = layers; i > 0; i--) { gl.uniform1f(u.uSink, s.thick * i / layers); gl.uniform1f(u.uEdge, i / layers); draw(); }
       gl.uniform1f(u.uMode, 0); gl.uniform1f(u.uSink, 0); gl.uniform1f(u.uGloss, s.gloss); draw();
     }
     for (const t of s.over) this.quad(t.tex, t.box);
