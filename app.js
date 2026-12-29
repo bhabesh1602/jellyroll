@@ -51,10 +51,10 @@ const SIZES = { 'Reels 9:16': 16 / 9, 'Post 4:5': 5 / 4, Square: 1 }, QUALITY = 
 /* ---------- settings ---------- */
 const stackBase = { size: 58, space: 42, angle: 118, persp: 24, behind: 5, mess: 16, thick: 50, shadow: 55, x: -6, y: -18, endless: true, leave: 'Over', flight: .56, bounce: 0, bend: 60, tumble: 30, gloss: 70, tilt: 62, shake: 80, exit: 'Left', move: '', pattern: 'Swing', speed: 2.2 };
 const DEFAULTS = {
-  mode: 'deck', film: { ...FILMS.Summer }, filmName: 'Summer', shape: 'Square', ...FRAMES.Album, frameName: 'Album',
+  rev: 2, mode: 'deck', film: { ...FILMS.Summer }, filmName: 'Summer', shape: 'Square', ...FRAMES.Album, frameName: 'Album',
   hand: 'Reenie Beanie', ink: '#20232e', inkSize: 100, inkTilt: -2, inkX: 0, inkY: 0,
-  showText: true, text: 'The good bits', font: 'Chunky', style: 'Plain', align: 'Centre', layer: 'In front', caps: false, textColour: 'auto', textSize: 100, textTilt: 0, letter: 0, line: 105, textX: 50, textY: 10,
-  back: 'Blush', backColour: '#f7ced6', dial: true, dialStyle: 'Dots', counter: true, finger: true, dialColour: 'auto', dialLen: 38, dialX: 6, dialY: 46,
+  showText: true, text: 'The good bits', font: 'Italic', style: 'Plain', align: 'Centre', layer: 'In front', caps: false, textColour: 'auto', textSize: 58, textTilt: 0, letter: 0, line: 105, textX: 50, textY: 10,
+  back: 'Paper', backColour: '#ffffff', dial: true, dialStyle: 'Dots', counter: true, finger: true, dialColour: 'auto', dialLen: 38, dialX: 6, dialY: 46,
   sound: true, clicks: 70, paperVol: 75, output: 'Reels 9:16', quality: '1080p', fps: '60 fps', blur: 50, safe: false,
   deck: { ...stackBase, move: 'Sunday drive' },
   wheel: { arch: 'Arch', size: 58, space: 22, curve: 58, turn: 74, lean: 0, gap: 20, inView: 12, distance: 34, wheelY: -24, printY: -26, x: 0, mess: 0, thick: 80, shadow: 45, persp: 30, endless: true, flight: .62, bounce: 0, wave: 60, bend: 40, tumble: 12, gloss: 65, tilt: 60, move: 'Library', pattern: 'Beat', speed: 1.05 },
@@ -64,6 +64,8 @@ const DEFAULTS = {
 const S = clone(DEFAULTS);
 try {
   const old = JSON.parse(localStorage.getItem('jellyroll2')) || {};
+  // the first starting look was pink with a big chunky headline: whatever was left as it came moves to the new one
+  if (old.rev !== 2) { if (old.back === 'Blush') delete old.back, delete old.backColour; if (old.font === 'Chunky' && old.textSize === 100) delete old.font, delete old.textSize; old.rev = 2; }
   for (const k in DEFAULTS) if (typeof old[k] === typeof DEFAULTS[k] && old[k] !== null) S[k] = typeof DEFAULTS[k] === 'object' ? { ...DEFAULTS[k], ...old[k] } : old[k];
   // a look or paper picked by name follows that name, so improvements to it reach people who picked it before
   if (FILMS[S.filmName]) S.film = { ...FILMS[S.filmName], strength: S.film.strength };
