@@ -108,6 +108,10 @@ async function readPhoto(file, max) {
     const g = c.getContext('2d'); if (!g) throw new Error('memory'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); return c;
   } finally { URL.revokeObjectURL(url); img.src = ''; }
 }
+// The sample photographs. If one can't load, a drawn picture stands in
+async function samplePhoto(name, scene, seed) {
+  try { const img = new Image(); img.src = (window.SAMPLES || {})[name] || `../rooms/samples/${name}.jpg`; await img.decode(); const c = canvasOf(img.naturalWidth, img.naturalHeight), g = c.getContext('2d'); g.drawImage(img, 0, 0); g.getImageData(0, 0, 1, 1); return c; } catch { return paintScene(scene, seed, .5); }
+}
 async function readPhotos(files, max) {
   const good = [], bad = [];
   for (const f of files) try { good.push(await readPhoto(f, max)); } catch (e) { bad.push([f, e.message]); }

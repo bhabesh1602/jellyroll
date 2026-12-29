@@ -19,8 +19,9 @@ No build step: open `index.html`, or serve the folder.
 | `media.js` | Sample pictures, sounds and the MP4 writer |
 | `darkroom/`, `film-roll/` | The two separate pages. Each is only a head and a list of scripts |
 | `rooms/kit.js` | Shared by those two pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
-| `rooms/darkroom.js` | Darkroom: the tray, the liquid, how the print comes up, its controls |
-| `rooms/film-roll.js` | Film Roll: the strip, the camera gate, how the film advances, its controls |
+| `rooms/darkroom.js` | Darkroom: a close-up of the print under the developer, how it comes up, its controls |
+| `rooms/film-roll.js` | Film Roll: the strip, the metal gate, how the film advances, its controls |
+| `rooms/samples/` | Sample photographs for those two pages, with credits and licences in `CREDITS.md` |
 | `rooms/rooms.css`, `rooms/links.css` | Styles for the two pages, and for the links to them |
 | `brand/` | Wordmark, mark, app icons and the social picture |
 
@@ -35,6 +36,6 @@ No build step: open `index.html`, or serve the folder.
 
 These are separate pages with their own state and drawing code. They read `style.css`, `motion.js` and `media.js` but the main editor never loads them, so a fault there can't reach Pile, Fan or Clip.
 
-Each page draws any moment of its animation from the time alone (`sceneAt(t)` in Darkroom, `along(t)` in Film Roll). The preview and the video call the same function, so a video comes out the same on a slow or fast device. Film Roll measures everything in millimetres of real 35mm film.
+Each page draws any moment of its animation from the time alone (`sceneAt(t)` in Darkroom, `along(t)` in Film Roll). The preview and the video call the same function, so a video comes out the same on a slow or fast device. Film Roll measures everything in millimetres of real 35mm film. The gate and the camera's inside are traced as solid objects once, then kept as pictures, because they never move.
 
 See-through video is a WebM with two streams, colour and transparency, because MP4 can't hold transparency. Chrome and Edge can make it. MOV with transparency isn't offered: browsers can't encode it.
